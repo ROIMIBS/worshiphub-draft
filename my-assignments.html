@@ -1,0 +1,403 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Assignments | WorshipHub</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="css/styles.css">
+    <link rel="stylesheet" href="css/solo-song-viewer.css">
+</head>
+
+<body class="dashboard-page">
+
+<div class="dashboard-wrapper">
+
+    <!-- SIDEBAR -->
+    <aside class="dashboard-sidebar">
+
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <i class="bi bi-music-note-beamed"></i>
+            </div>
+            <span>WorshipHub</span>
+        </div>
+
+        <p class="sidebar-label">MUSICIAN MENU</p>
+
+        <nav class="sidebar-nav">
+
+            <a href="musician-dashboard.html" class="sidebar-link">
+                <i class="bi bi-grid"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="my-assignments.html" class="sidebar-link active">
+                <i class="bi bi-person-check"></i>
+                <span>My Assignments</span>
+            </a>
+
+            <a href="song-library.html" class="sidebar-link">
+                <i class="bi bi-music-note-list"></i>
+                <span>Song Library</span>
+            </a>
+
+            <a href="notifications.html" class="sidebar-link">
+                <i class="bi bi-bell"></i>
+                <span>Notifications</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <p class="sidebar-label">ACCOUNT</p>
+
+            <a href="my-profile.html" class="sidebar-link">
+                <i class="bi bi-person-circle"></i>
+                <span>My Profile</span>
+            </a>
+
+            <button type="button"
+                class="sidebar-link border-0 bg-transparent w-100 text-start"
+                id="logoutBtn">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Logout</span>
+            </button>
+
+        </div>
+
+    </aside>
+
+    <!-- MAIN -->
+    <div class="dashboard-main">
+
+        <header class="dashboard-topbar">
+
+            <div>
+                <h5 class="mb-1">My Assignments</h5>
+                <small class="text-muted">Musician Workspace</small>
+            </div>
+
+            <div class="admin-user-info">
+                <div class="text-end">
+                    <strong class="d-block" id="userName">Loading...</strong>
+                    <small class="text-muted" id="userEmail">Musician</small>
+                </div>
+
+                <div class="admin-avatar">
+                    <i class="bi bi-person"></i>
+                </div>
+            </div>
+
+        </header>
+
+        <main class="dashboard-content">
+
+            <div class="mb-4">
+                <h2 class="mb-1">My Assignments</h2>
+                <p class="text-muted mb-0">
+                    View your worship schedules, assigned songs, and chord arrangements.
+                </p>
+            </div>
+
+            <!-- SUMMARY CARDS -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-4">
+                    <div class="dashboard-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p>Total Assignments</p>
+                                <h3 id="totalAssignments">0</h3>
+                                <small class="text-muted">All assigned services</small>
+                            </div>
+                            <div class="stat-icon orange">
+                                <i class="bi bi-person-check"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="dashboard-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p>Upcoming Assignments</p>
+                                <h3 id="upcomingAssignments">0</h3>
+                                <small class="text-muted">Upcoming services</small>
+                            </div>
+                            <div class="stat-icon teal">
+                                <i class="bi bi-calendar-event"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="dashboard-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p>Assigned Songs</p>
+                                <h3 id="totalAssignedSongs">0</h3>
+                                <small class="text-muted">Songs to prepare</small>
+                            </div>
+                            <div class="stat-icon purple">
+                                <i class="bi bi-music-note-list"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- FILTERS -->
+            <div class="dashboard-panel mb-4">
+
+                <div class="row g-3 align-items-center">
+
+                    <div class="col-md-7">
+                        <label for="assignmentSearch" class="form-label small fw-semibold">
+                            Search assignments
+                        </label>
+
+                        <input type="search" class="form-control"
+                            id="assignmentSearch"
+                            placeholder="Search schedule, song, or musical part...">
+                    </div>
+
+                    <div class="col-md-5">
+                        <label for="assignmentStatusFilter" class="form-label small fw-semibold">
+                            Filter by status
+                        </label>
+
+                        <select class="form-select" id="assignmentStatusFilter">
+                            <option value="all">All Assignments</option>
+                            <option value="Upcoming">Upcoming</option>
+                            <option value="Completed">Completed</option>
+                        </select>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- ASSIGNMENT LIST -->
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Your Assigned Activities</h5>
+
+                <span class="small text-muted" id="assignmentCount">
+                    0 assignments
+                </span>
+            </div>
+
+            <div id="assignmentsContainer" class="row g-3"></div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- ASSIGNMENT DETAILS MODAL -->
+<div class="modal fade" id="assignmentDetailsModal" tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Assignment Details</h5>
+
+                <button type="button" class="btn-close"
+                    data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <h5 class="fw-bold mb-1" id="detailActivity">Activity Name</h5>
+                <p class="text-muted small mb-3" id="detailDate">Activity Date</p>
+
+                <hr>
+
+                <div class="mb-3">
+                    <span class="small text-muted">Location</span>
+                    <p class="fw-semibold mb-0" id="detailLocation">-</p>
+                </div>
+
+                <div class="mb-3">
+                    <span class="small text-muted">Assigned Musical Part</span>
+                    <p class="fw-semibold mb-0" id="detailPart">-</p>
+                </div>
+
+                <div class="mb-3">
+                    <span class="small text-muted">Assignment Status</span>
+                    <p class="mb-0" id="detailStatus">-</p>
+                </div>
+
+                <hr>
+
+                <h6 class="fw-bold mb-3">
+                    <i class="bi bi-music-note-list me-1"></i>
+                    Assigned Songs
+                </h6>
+
+                <div id="detailSongs"></div>
+
+                <hr>
+
+                <!-- CHORD SELECTOR -->
+                <div id="detailSongChords">
+
+                    <h6 class="fw-bold mb-2">
+                        <i class="bi bi-music-note-beamed me-1"></i>
+                        Song Chords
+                    </h6>
+
+                    <label for="assignedSongSelector"
+                        class="form-label small fw-semibold">
+                        Select Assigned Song
+                    </label>
+
+                    <select class="form-select" id="assignedSongSelector">
+                        <option value="">No songs available</option>
+                    </select>
+
+                    <p class="small text-muted mt-2 mb-0">
+                        Select a song or tap an assigned song above to open
+                        its full-screen chord viewer.
+                    </p>
+
+                </div>
+
+                <hr>
+
+                <!-- NOTES -->
+                <div class="mt-3">
+                    <span class="small text-muted">Additional Notes</span>
+                    <p class="mb-0" id="detailNotes">No additional notes.</p>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary"
+                    data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- FULL-SCREEN CHORD VIEWER -->
+<div class="modal fade" id="soloSongModal" tabindex="-1" aria-hidden="true">
+
+    <div class="modal-dialog modal-fullscreen m-0">
+        <div class="modal-content solo-song-modal-content">
+
+            <header class="solo-song-header">
+
+                <div class="container-fluid px-3 px-md-4 py-3">
+
+                    <div class="d-flex justify-content-between align-items-start gap-3">
+
+                        <div class="min-w-0">
+
+                            <span class="badge bg-primary mb-2"
+                                id="soloSongFormat">
+                                Chords Only
+                            </span>
+
+                            <h4 class="fw-bold mb-1" id="soloSongTitle">
+                                Song Title
+                            </h4>
+
+                            <p class="text-muted mb-2" id="soloSongArtist">
+                                Artist
+                            </p>
+
+                            <div class="d-flex flex-wrap gap-3 small text-muted">
+
+                                <span>
+                                    <i class="bi bi-music-note me-1"></i>
+                                    Key:
+                                    <strong id="soloSongKey">-</strong>
+                                </span>
+
+                                <span>
+                                    <i class="bi bi-speedometer2 me-1"></i>
+                                    Tempo:
+                                    <strong id="soloSongTempo">-</strong>
+                                </span>
+
+                            </div>
+
+                        </div>
+
+                        <button type="button"
+                            class="btn btn-outline-secondary flex-shrink-0"
+                            data-bs-dismiss="modal"
+                            aria-label="Close chord viewer">
+                            <i class="bi bi-x-lg me-1"></i>
+                            <span class="d-none d-sm-inline">Close</span>
+                        </button>
+
+                    </div>
+
+                    <div class="d-flex justify-content-end align-items-center gap-2 mt-3">
+
+                        <span class="small text-muted me-1">
+                            Text size
+                        </span>
+
+                        <button type="button"
+                            class="btn btn-sm btn-outline-secondary font-control-btn"
+                            id="decreaseSongFont"
+                            aria-label="Decrease font size">
+                            A−
+                        </button>
+
+                        <button type="button"
+                            class="btn btn-sm btn-outline-secondary font-control-btn"
+                            id="increaseSongFont"
+                            aria-label="Increase font size">
+                            A+
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </header>
+
+            <main class="solo-song-body" id="soloSongScrollArea">
+
+                <div class="solo-song-content-wrapper">
+
+                    <pre id="soloSongContent"
+                        class="solo-song-content">Chord content will appear here.</pre>
+
+                </div>
+
+            </main>
+
+        </div>
+    </div>
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/my-assignments.js"></script>
+
+</body>
+</html>

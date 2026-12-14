@@ -1,0 +1,1572 @@
+
+/* =========================================
+   WORSHIPHUB - GLOBAL STYLES
+   ========================================= */
+
+:root {
+    --wh-orange: #d65a28;
+    --wh-teal: #005556;
+    --wh-bg: #f8f9fa;
+    --wh-card: #ffffff;
+    --wh-text: #263238;
+    --wh-muted: #6c757d;
+    --wh-border: #e5e7eb;
+    --wh-gradient: linear-gradient(90deg, #d65a28 0%, #005556 100%);
+    --wh-shadow: 0 12px 35px rgba(0, 0, 0, 0.07);
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    min-height: 100%;
+}
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: var(--wh-text);
+    background: var(--wh-bg);
+    margin: 0;
+}
+
+/* =========================================
+   AUTHENTICATION PAGES
+   ========================================= */
+
+.auth-page {
+    min-height: 100vh;
+    display: flex;
+    background: var(--wh-card);
+}
+
+.auth-page > main {
+    width: 100%;
+}
+
+.brand-panel {
+    position: relative;
+    overflow: hidden;
+    width: 50%;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    padding: 70px;
+    color: #ffffff;
+    background: var(--wh-gradient);
+}
+
+.brand-content {
+    position: relative;
+    z-index: 2;
+    max-width: 520px;
+}
+
+.brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 65px;
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.brand-lockup:hover,
+.brand-lockup:focus {
+    color: #ffffff;
+    text-decoration: none;
+}
+
+.brand-name {
+    font-size: 25px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    line-height: 1;
+}
+
+.brand-icon {
+    width: 55px;
+    height: 55px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 16px;
+    color: var(--wh-teal);
+    background: #ffffff;
+    font-size: 27px;
+}
+
+.brand-message h1 {
+    font-size: clamp(32px, 4vw, 48px);
+    line-height: 1.2;
+    font-weight: 800;
+    margin: 0 0 24px;
+    color: #ffffff;
+}
+
+.brand-message p {
+    max-width: 440px;
+    margin: 0;
+    font-size: 16px;
+    line-height: 1.8;
+    color: rgba(255, 255, 255, 0.88);
+}
+
+.eyebrow {
+    display: inline-block;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+    color: rgba(255, 255, 255, 0.85);
+}
+
+.brand-footer {
+    position: absolute;
+    bottom: 35px;
+    left: 70px;
+    z-index: 2;
+    font-size: 13px;
+    color: rgba(255, 255, 255, 0.75);
+}
+
+.decor {
+    position: absolute;
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.decor-one {
+    width: 400px;
+    height: 400px;
+    right: -160px;
+    top: -100px;
+}
+
+.decor-two {
+    width: 550px;
+    height: 550px;
+    right: -240px;
+    bottom: -280px;
+}
+
+.decor-three {
+    width: 180px;
+    height: 180px;
+    left: -90px;
+    bottom: 80px;
+}
+
+/* Authentication Section */
+
+.auth-side {
+    width: 50%;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 45px;
+    background: #ffffff;
+}
+
+.auth-wrap {
+    width: 100%;
+    max-width: 430px;
+}
+
+.auth-heading .eyebrow {
+    color: var(--wh-orange);
+}
+
+.auth-heading {
+    margin-bottom: 32px;
+}
+
+.auth-heading h2 {
+    font-size: 30px;
+    font-weight: 800;
+    margin-bottom: 10px;
+    color: var(--wh-text);
+}
+
+.auth-heading p {
+    color: var(--wh-muted);
+    font-size: 14px;
+    margin: 0;
+}
+
+/* Authentication Form */
+
+.form-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--wh-text);
+    margin-bottom: 8px;
+}
+
+.form-control {
+    min-height: 48px;
+    border: 1px solid var(--wh-border);
+    border-radius: 9px;
+    font-size: 14px;
+    box-shadow: none;
+}
+
+.form-control:focus {
+    border-color: var(--wh-teal);
+    box-shadow: 0 0 0 3px rgba(0, 85, 86, 0.10);
+}
+
+.input-group .form-control {
+    min-height: 48px;
+}
+
+.input-group .form-control:first-child {
+    border-radius: 9px 0 0 9px;
+}
+
+.input-group .form-control:last-child {
+    border-radius: 0 9px 9px 0;
+}
+
+.password-toggle {
+    border: 1px solid var(--wh-border);
+    border-left: 0;
+    background: #ffffff;
+    color: var(--wh-muted);
+    padding: 0 15px;
+    border-radius: 0 9px 9px 0;
+}
+
+.password-toggle:hover {
+    color: var(--wh-teal);
+    background: #f8f9fa;
+}
+
+/* Buttons and Links */
+
+.btn-brand {
+    min-height: 49px;
+    border: none;
+    border-radius: 9px;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    background: var(--wh-gradient);
+    transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.btn-brand:hover,
+.btn-brand:focus {
+    color: #ffffff;
+    opacity: 0.92;
+    transform: translateY(-1px);
+}
+
+.btn-brand:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.text-link {
+    color: var(--wh-teal);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.text-link:hover {
+    color: var(--wh-orange);
+    text-decoration: underline;
+}
+
+/* Demo Credentials */
+
+.demo-box {
+    padding: 16px;
+    border: 1px dashed #d5dadd;
+    border-radius: 10px;
+    background: #f8f9fa;
+    margin-top: 25px;
+}
+
+.demo-box h6 {
+    font-size: 13px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.demo-box p {
+    font-size: 12px;
+    color: var(--wh-muted);
+    margin-bottom: 7px;
+    overflow-wrap: anywhere;
+}
+
+.demo-box button {
+    font-size: 12px;
+}
+
+.auth-legal {
+    margin-top: 28px;
+    text-align: center;
+    color: var(--wh-muted);
+    font-size: 12px;
+}
+
+/* Mobile Branding */
+
+.mobile-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 30px;
+    color: var(--wh-teal);
+}
+
+.mobile-brand:hover,
+.mobile-brand:focus {
+    color: var(--wh-teal);
+}
+
+.mobile-brand .brand-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+    font-size: 23px;
+    color: #ffffff;
+    background: var(--wh-gradient);
+}
+
+.mobile-brand .brand-name {
+    font-size: 22px;
+    font-weight: 800;
+}
+
+/* =========================================
+   NOTIFICATIONS
+   ========================================= */
+
+#notice:empty {
+    display: none;
+}
+
+#notice {
+    font-size: 14px;
+    margin-bottom: 20px;
+}
+
+/* =========================================
+   DASHBOARD GLOBAL
+   ========================================= */
+
+.dashboard-page {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--wh-bg);
+    color: var(--wh-text);
+}
+
+.dashboard-wrapper {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    min-height: 100vh;
+    width: 100%;
+    overflow-x: hidden;
+}
+
+.dashboard-page .navbar {
+    background: #ffffff;
+    border-bottom: 1px solid var(--wh-border);
+    padding: 15px 25px;
+}
+
+.dashboard-page .navbar-brand {
+    font-size: 21px;
+    font-weight: 800;
+    color: var(--wh-teal);
+}
+
+.dashboard-page main {
+    padding-top: 35px;
+    padding-bottom: 45px;
+}
+
+.dashboard-page h2 {
+    font-size: 27px;
+    font-weight: 800;
+}
+
+.dashboard-page .text-muted {
+    color: var(--wh-muted) !important;
+}
+
+/* =========================================
+   DASHBOARD SIDEBAR
+   ========================================= */
+
+.dashboard-sidebar {
+    flex: 0 0 250px;
+    width: 250px;
+    min-width: 250px;
+    max-width: 250px;
+    min-height: 100vh;
+    background: #ffffff;
+    border-right: 1px solid #e9ecef;
+    padding: 25px 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-shrink: 0;
+}
+
+.sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 21px;
+    font-weight: 700;
+    color: var(--wh-teal);
+    margin: 0 0 35px;
+    padding: 0 10px;
+    flex-shrink: 0;
+}
+
+.sidebar-brand .brand-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--wh-gradient);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+
+.sidebar-brand .text-muted {
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.sidebar-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #9aa3a8;
+    letter-spacing: 1px;
+    padding: 0 12px;
+    margin-bottom: 14px;
+    flex-shrink: 0;
+}
+
+.sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    width: 100%;
+    flex-shrink: 0;
+}
+
+.sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    padding: 12px 14px;
+    border-radius: 9px;
+    color: #68747a;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: 0.2s ease;
+}
+
+.sidebar-link i {
+    font-size: 18px;
+    flex-shrink: 0;
+}
+
+.sidebar-link:hover {
+    background: #f3f6f6;
+    color: var(--wh-teal);
+}
+
+.sidebar-link.active {
+    background: #e8f3f2;
+    color: var(--wh-teal);
+    font-weight: 600;
+}
+
+/* Account / Profile Section */
+
+.sidebar-bottom {
+    margin-top: auto;
+    padding-top: 20px;
+    flex-shrink: 0;
+}
+
+/* =========================================
+   MAIN DASHBOARD CONTENT
+   ========================================= */
+
+.dashboard-main {
+    flex: 1 1 0%;
+    width: 0;
+    min-width: 0;
+    max-width: calc(100% - 250px);
+}
+
+.dashboard-topbar {
+    min-height: 85px;
+    background: #ffffff;
+    border-bottom: 1px solid #e9ecef;
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    width: 100%;
+}
+
+.dashboard-topbar h5 {
+    font-weight: 700;
+    color: var(--wh-text);
+    margin-bottom: 4px;
+}
+
+.dashboard-topbar small {
+    color: var(--wh-muted);
+}
+
+.admin-user-info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.admin-user-info strong {
+    font-size: 13px;
+}
+
+.admin-user-info small {
+    font-size: 11px;
+}
+
+.admin-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #e8f3f2;
+    color: var(--wh-teal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+}
+
+.dashboard-content {
+    width: 100%;
+    min-width: 0;
+    padding: 32px;
+}
+
+/* =========================================
+   DASHBOARD STATISTICS CARDS
+   ========================================= */
+
+.stat-card {
+    height: 100%;
+    padding: 24px;
+    border: 1px solid var(--wh-border);
+    border-radius: 14px;
+    background: var(--wh-card);
+    box-shadow: 0 5px 18px rgba(0, 0, 0, 0.035);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--wh-shadow);
+}
+
+.stat-card h5 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+
+.stat-card p {
+    font-size: 13px;
+    color: var(--wh-muted);
+    margin-bottom: 0;
+}
+
+.dashboard-stat-card {
+    height: 100%;
+    min-height: 165px;
+    background: #ffffff;
+    border: 1px solid #edf0f1;
+    border-radius: 13px;
+    padding: 22px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.025);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard-stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 7px 20px rgba(0, 0, 0, 0.06);
+}
+
+.dashboard-stat-card p {
+    margin: 15px 0 5px;
+    color: #68747a;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.dashboard-stat-card h3 {
+    font-size: 36px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.dashboard-stat-card small {
+    font-size: 11px;
+}
+
+/* Statistics Icons */
+
+.stat-icon,
+.activity-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+}
+
+.orange {
+    background: #fff0e9;
+    color: var(--wh-orange);
+}
+
+.teal {
+    background: #e6f3f2;
+    color: var(--wh-teal);
+}
+
+.purple {
+    background: #f0ebff;
+    color: #7655c7;
+}
+
+.green {
+    background: #e8f7ed;
+    color: #269653;
+}
+
+/* =========================================
+   DASHBOARD PANELS
+   ========================================= */
+
+.dashboard-panel {
+    width: 100%;
+    min-width: 0;
+    background: #ffffff;
+    border: 1px solid #edf0f1;
+    border-radius: 13px;
+    padding: 24px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.025);
+}
+
+.panel-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.panel-heading h5 {
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 5px;
+}
+
+.panel-heading p {
+    font-size: 12px;
+    color: #899398;
+    margin-bottom: 0;
+}
+
+.panel-link {
+    color: var(--wh-teal);
+    text-decoration: none;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.panel-link:hover {
+    color: var(--wh-orange);
+}
+
+/* =========================================
+   DASHBOARD TABLE
+   ========================================= */
+
+.dashboard-table {
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.dashboard-table thead th {
+    color: #899398;
+    font-size: 11px;
+    font-weight: 600;
+    border-bottom: 1px solid #edf0f1;
+    padding: 12px 10px;
+}
+
+.dashboard-table tbody td {
+    padding: 15px 10px;
+    border-bottom: 1px solid #f1f3f4;
+    color: #526067;
+}
+
+.dashboard-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.dashboard-table strong {
+    color: var(--wh-text);
+    font-size: 12px;
+}
+
+/* =========================================
+   STATUS BADGES
+   ========================================= */
+
+.status-badge {
+    display: inline-block;
+    padding: 5px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.status-badge.upcoming {
+    background: #e8f3f2;
+    color: var(--wh-teal);
+}
+
+.status-badge.planning {
+    background: #fff0e9;
+    color: var(--wh-orange);
+}
+
+.status-badge.completed {
+    background: #e8f7ed;
+    color: #269653;
+}
+
+/* =========================================
+   RECENT ACTIVITY
+   ========================================= */
+
+.activity-list {
+    display: flex;
+    flex-direction: column;
+}
+
+.activity-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 13px;
+    padding: 15px 0;
+    border-bottom: 1px solid #f1f3f4;
+}
+
+.activity-item:first-child {
+    padding-top: 0;
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-item strong {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 4px;
+}
+
+.activity-item small {
+    font-size: 11px;
+}
+
+/* =========================================
+   SCHEDULES MANAGEMENT
+   ========================================= */
+
+#scheduleSearch,
+#scheduleFilter {
+    font-size: 13px;
+}
+
+#scheduleForm .form-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #526067;
+}
+
+#scheduleForm .form-control,
+#scheduleForm .form-select {
+    font-size: 13px;
+    padding: 10px 12px;
+}
+
+#scheduleModal .modal-content {
+    border: none;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+#scheduleModal .modal-header,
+#scheduleModal .modal-footer {
+    padding: 18px 22px;
+}
+
+#scheduleModal .modal-title {
+    font-weight: 700;
+    color: var(--wh-text);
+}
+
+/* =========================================
+   MEMBERS & TEAMS MODULE
+   ========================================= */
+
+#memberSearch,
+#teamFilter,
+#statusFilter {
+    min-height: 45px;
+    font-size: 13px;
+    border-color: var(--wh-border);
+}
+
+#memberSearch:focus,
+#teamFilter:focus,
+#statusFilter:focus {
+    border-color: var(--wh-teal);
+    box-shadow: 0 0 0 3px rgba(0, 85, 86, 0.10);
+}
+
+#membersTableBody td {
+    vertical-align: middle;
+    font-size: 12px;
+}
+
+#membersTableBody .btn {
+    border-radius: 7px;
+}
+
+#membersTableBody .badge {
+    padding: 6px 10px;
+    font-size: 10px;
+}
+
+#memberModal .modal-content,
+#viewMemberModal .modal-content,
+#deleteMemberModal .modal-content {
+    border: none;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+#memberModal .modal-header,
+#viewMemberModal .modal-header,
+#deleteMemberModal .modal-header {
+    background: #f8f9fa;
+    padding: 18px 22px;
+}
+
+#memberModal .modal-footer,
+#viewMemberModal .modal-footer,
+#deleteMemberModal .modal-footer {
+    padding: 15px 22px;
+}
+
+#memberModal .form-control,
+#memberModal .form-select {
+    min-height: 43px;
+    font-size: 13px;
+}
+
+#memberDetailsContent {
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* =========================================
+   ASSIGNMENTS MODULE
+   ========================================= */
+
+#assignmentSearch,
+#assignmentStatusFilter {
+    min-height: 42px;
+    font-size: 13px;
+    border-color: var(--wh-border);
+}
+
+#assignmentSearch {
+    width: 220px;
+    max-width: 100%;
+}
+
+#assignmentStatusFilter {
+    width: 160px;
+    max-width: 100%;
+}
+
+#assignmentsContainer {
+    width: 100%;
+    min-width: 0;
+}
+
+#assignmentsContainer .card {
+    width: 100%;
+    min-width: 0;
+    border: 1px solid var(--wh-border);
+    border-radius: 12px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.025);
+    overflow: hidden;
+}
+
+#assignmentsContainer .card:hover {
+    border-color: #cbdcda;
+}
+
+#assignmentsContainer .card-title {
+    font-size: 16px;
+    font-weight: 700;
+}
+
+#assignmentsContainer .card-text {
+    font-size: 13px;
+    color: var(--wh-muted);
+}
+
+#assignmentDetailsModal .modal-content,
+#soloSongModal .modal-content {
+    border: none;
+    border-radius: 14px;
+    overflow: hidden;
+}
+
+#assignmentDetailsModal .modal-header,
+#soloSongModal .modal-header {
+    padding: 18px 22px;
+    background: #ffffff;
+}
+
+#assignmentDetailsModal .modal-footer,
+#soloSongModal .modal-footer {
+    padding: 15px 22px;
+}
+
+#assignmentDetailsModal .modal-title,
+#soloSongModal .modal-title {
+    color: var(--wh-text);
+}
+
+#detailSongLyrics {
+    font-size: 14px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#soloSongScrollArea {
+    background: #ffffff;
+}
+
+#soloSongContent {
+    font-size: 22px;
+    line-height: 1.9;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-width: 900px;
+    margin: 0 auto;
+    text-align: left;
+}
+
+/* =========================================
+   SONG LIBRARY LAYOUT
+   ========================================= */
+
+.dashboard-layout {
+    display: flex;
+    flex-direction: row;
+    min-height: 100vh;
+    width: 100%;
+}
+
+.dashboard-layout > .sidebar {
+    flex: 0 0 250px;
+    width: 250px;
+    min-width: 250px;
+    min-height: 100vh;
+    background: #ffffff;
+    border-right: 1px solid #e9ecef;
+    padding: 25px 18px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+
+.dashboard-layout > .main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 32px;
+}
+
+.dashboard-layout .sidebar-brand {
+    margin-bottom: 45px;
+}
+
+.dashboard-layout .sidebar-brand a {
+    color: var(--wh-teal);
+    text-decoration: none;
+}
+
+.dashboard-layout .sidebar-brand a:hover {
+    color: var(--wh-orange);
+}
+
+.dashboard-layout .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+.dashboard-layout .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 12px 14px;
+    border-radius: 9px;
+    color: #68747a;
+    text-decoration: none;
+    font-size: 14px;
+    font-weight: 500;
+    transition: 0.2s ease;
+}
+
+.dashboard-layout .sidebar-link:hover {
+    background: #f3f6f6;
+    color: var(--wh-teal);
+}
+
+.dashboard-layout .sidebar-link.active {
+    background: #e8f3f2;
+    color: var(--wh-teal);
+    font-weight: 600;
+}
+
+.dashboard-layout .sidebar-bottom {
+    margin-top: auto;
+    padding-top: 20px;
+}
+
+.dashboard-layout .dashboard-card {
+    background: #ffffff;
+    border: 1px solid var(--wh-border);
+    border-radius: 13px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.025);
+}
+
+.dashboard-layout .dashboard-card .card-body {
+    padding: 24px;
+}
+
+.dashboard-layout .dashboard-card .table {
+    font-size: 13px;
+}
+
+.dashboard-layout .dashboard-card .table th {
+    font-size: 12px;
+    color: var(--wh-muted);
+    white-space: nowrap;
+}
+
+.dashboard-layout .dashboard-card .table td {
+    vertical-align: middle;
+}
+
+.dashboard-layout .form-control,
+.dashboard-layout .form-select {
+    font-size: 13px;
+}
+
+.dashboard-layout .main-content h2 {
+    font-size: 27px;
+    font-weight: 800;
+}
+
+/* =========================================
+   SONG LIBRARY MODAL
+   ========================================= */
+
+#songModal .modal-content {
+    border: none;
+    border-radius: 14px;
+    overflow: hidden;
+    max-height: 100%;
+}
+
+#songForm {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 100%;
+    overflow: hidden;
+}
+
+#songForm .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+#songModal .modal-header,
+#songModal .modal-footer {
+    flex-shrink: 0;
+    background: #ffffff;
+    padding: 18px 22px;
+}
+
+#songModal .modal-title {
+    font-weight: 700;
+    color: var(--wh-text);
+}
+
+/* Keep chord text formatting */
+
+#chordContent {
+    font-family: Consolas, "Courier New", monospace;
+    white-space: pre;
+    overflow-x: auto;
+    min-height: 180px;
+    line-height: 1.6;
+}
+
+#viewSongChords {
+    font-family: Consolas, "Courier New", monospace;
+    white-space: pre-wrap;
+    overflow-wrap: normal;
+    line-height: 1.7;
+    background: #f8f9fa;
+    border: 1px solid var(--wh-border);
+    border-radius: 9px;
+    padding: 16px;
+    overflow-x: auto;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN - TABLET
+   ========================================= */
+
+@media (max-width: 991.98px) {
+
+    .brand-panel {
+        padding: 45px;
+    }
+
+    .brand-footer {
+        left: 45px;
+    }
+
+    .auth-side {
+        padding: 35px;
+    }
+
+    .dashboard-sidebar {
+        flex-basis: 210px;
+        width: 210px;
+        min-width: 210px;
+        max-width: 210px;
+    }
+
+    .dashboard-main {
+        max-width: calc(100% - 210px);
+    }
+
+    .dashboard-content {
+        padding: 24px;
+    }
+
+    .dashboard-topbar {
+        padding: 16px 24px;
+    }
+
+    .dashboard-layout > .sidebar {
+        flex-basis: 210px;
+        width: 210px;
+        min-width: 210px;
+    }
+
+    .dashboard-layout > .main-content {
+        padding: 24px;
+    }
+}
+
+/* =========================================
+   TABLET AND MOBILE
+   ========================================= */
+
+@media (max-width: 767.98px) {
+
+    .auth-page {
+        display: block;
+    }
+
+    .brand-panel {
+        display: none;
+    }
+
+    .auth-side {
+        width: 100%;
+        min-height: 100vh;
+        padding: 35px 22px;
+    }
+
+    .auth-wrap {
+        max-width: 460px;
+    }
+
+    .auth-heading h2 {
+        font-size: 27px;
+    }
+
+    .auth-legal {
+        margin-top: 22px;
+    }
+
+    .dashboard-page .navbar {
+        padding: 13px 16px;
+    }
+
+    .dashboard-page main {
+        padding: 25px 15px;
+    }
+
+    /* Mobile Sidebar */
+
+    .dashboard-wrapper {
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        overflow-x: hidden;
+    }
+
+    .dashboard-sidebar {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 100%;
+        max-width: 100%;
+        min-height: auto;
+        padding: 15px;
+        border-right: none;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .sidebar-brand {
+        margin-bottom: 20px;
+    }
+
+    .sidebar-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .sidebar-bottom {
+        margin-top: 15px;
+        padding-top: 10px;
+    }
+
+    .dashboard-main {
+        flex: 1 1 auto;
+        width: 100%;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    .dashboard-topbar {
+        padding: 15px;
+        flex-wrap: wrap;
+    }
+
+    .dashboard-content {
+        width: 100%;
+        padding: 18px 15px;
+    }
+
+    .dashboard-panel {
+        padding: 18px;
+    }
+
+    #membersTableBody {
+        white-space: nowrap;
+    }
+
+    /* Assignment Mobile Layout */
+
+    #assignmentSearch,
+    #assignmentStatusFilter {
+        width: 100%;
+        max-width: 100%;
+    }
+
+    #assignmentsContainer .card {
+        margin-bottom: 12px;
+    }
+
+    #soloSongContent {
+        font-size: 18px;
+    }
+
+    /* Song Library Mobile Layout */
+
+    .dashboard-layout {
+        flex-direction: column;
+    }
+
+    .dashboard-layout > .sidebar {
+        flex: 0 0 auto;
+        width: 100%;
+        min-width: 100%;
+        min-height: auto;
+        padding: 15px;
+        border-right: none;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .dashboard-layout .sidebar-brand {
+        margin-bottom: 20px;
+    }
+
+    .dashboard-layout .sidebar-nav {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dashboard-layout .sidebar-bottom {
+        margin-top: 15px;
+        padding-top: 10px;
+    }
+
+    .dashboard-layout > .main-content {
+        width: 100%;
+        padding: 18px 15px;
+    }
+
+    .dashboard-layout .dashboard-card .card-body {
+        padding: 18px;
+    }
+
+    /* Song Modal on Mobile */
+
+    #songModal .modal-header,
+    #songModal .modal-footer {
+        padding: 14px 16px;
+    }
+}
+
+/* =========================================
+   SMALL MOBILE
+   ========================================= */
+
+@media (max-width: 420px) {
+
+    .auth-side {
+        padding: 25px 17px;
+    }
+
+    .auth-heading h2 {
+        font-size: 24px;
+    }
+
+    .mobile-brand .brand-name {
+        font-size: 20px;
+    }
+
+    .dashboard-topbar {
+        align-items: flex-start;
+    }
+
+    .dashboard-topbar .btn {
+        font-size: 12px;
+        padding: 7px 10px;
+    }
+
+    .admin-user-info {
+        display: none;
+    }
+
+    .sidebar-link {
+        padding: 10px;
+        font-size: 12px;
+        gap: 8px;
+    }
+
+    .sidebar-link i {
+        font-size: 16px;
+    }
+
+    .dashboard-layout .sidebar-link {
+        padding: 10px;
+        font-size: 12px;
+        gap: 8px;
+    }
+
+    .dashboard-layout .sidebar-link i {
+        font-size: 16px;
+    }
+
+    .dashboard-stat-card {
+        padding: 16px;
+        min-height: 145px;
+    }
+
+    .dashboard-stat-card h3 {
+        font-size: 29px;
+    }
+}
+
+
+/* =========================================
+   WORSHIPHUB - SOLO SONG VIEWER
+   Full-Screen Lyrics and Chords
+========================================= */
+
+#soloSongModal {
+    padding: 0 !important;
+}
+
+#soloSongModal .modal-dialog {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+}
+
+#soloSongModal .modal-content {
+    height: 100%;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border: none;
+    border-radius: 0;
+    background: #ffffff;
+}
+
+/* STICKY HEADER */
+
+.solo-song-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    flex-shrink: 0;
+    background: #ffffff;
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.05);
+}
+
+#soloSongTitle {
+    color: #263238;
+    overflow-wrap: anywhere;
+}
+
+#soloSongArtist {
+    color: #6c757d;
+}
+
+.font-control-btn {
+    min-width: 42px;
+    font-weight: 700;
+}
+
+/* SCROLLABLE SONG BODY */
+
+.solo-song-body {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    overflow: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    background: #f8f9fa;
+}
+
+.solo-song-content-wrapper {
+    width: 100%;
+    min-height: 100%;
+    padding: 24px 20px 48px;
+}
+
+/* SONG TEXT */
+
+.solo-song-content {
+    display: block;
+    width: max-content;
+    min-width: 100%;
+    max-width: none;
+
+    margin: 0;
+    padding: 0;
+
+    color: #263238;
+    background: transparent;
+    border: none;
+
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1.9;
+
+    white-space: pre;
+    overflow-wrap: normal;
+    tab-size: 4;
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 576px) {
+
+    .solo-song-content-wrapper {
+        padding: 18px 14px 40px;
+    }
+
+    #soloSongTitle {
+        font-size: 1.15rem;
+    }
+
+    .solo-song-header .container-fluid {
+        padding-left: 14px;
+        padding-right: 14px;
+    }
+
+    .solo-song-content {
+        line-height: 1.8;
+    }
+
+}

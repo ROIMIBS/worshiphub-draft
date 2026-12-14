@@ -1,0 +1,877 @@
+
+/* =========================================
+   WORSHIPHUB - SINGER ASSIGNMENTS
+   Singer Assignment Viewer
+   Lyrics Only
+   Demo Mode - LocalStorage
+   Musician-style Viewer Behavior
+   ========================================= */
+
+(function () {
+    "use strict";
+
+    const ASSIGNMENTS_KEY = "worshiphub_assignments";
+    const SCHEDULES_KEY = "worshiphub_schedules";
+    const SONGS_KEY = "worshiphub_songs";
+    const FONT_SIZE_KEY = "worshiphub_singer_lyrics_font_size";
+
+    let currentUser = null;
+    let assignments = [];
+    let schedules = [];
+    let songs = [];
+
+    let currentAssignedSongs = [];
+    let currentAssignment = null;
+    let pendingSongId = null;
+
+    let detailsModal = null;
+    let soloSongModal = null;
+
+    const assignmentsContainer =
+        document.getElementById("assignmentsContainer");
+
+    const searchInput =
+        document.getElementById("assignmentSearch");
+
+    const statusFilter =
+        document.getElementById("assignmentStatusFilter");
+
+    const songSelector =
+        document.getElementById("assignedSongSelector");
+
+    const songContent =
+        document.getElementById("soloSongContent");
+
+    let songFontSize = 1.15;
+
+    // =========================================
+    // HELPERS
+    // =========================================
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, function (character) {
+            const entities = {
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            };
+
+            return entities[character];
+        });
+    }
+
+    function getLocalDate(dateString) {
+        if (!dateString) return null;
+
+        const parts = dateString.split("-").map(Number);
+
+        if (parts.length !== 3 || parts.some(Number.isNaN)) {
+            return null;
+        }
+
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function formatDate(dateString) {
+        const date = getLocalDate(dateString);
+
+        if (!date || Number.isNaN(date.getTime())) {
+            return "Date not available";
+        }
+
+        return date.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "long",
+            day: "numeric"
+        });
+    }
+
+    function formatTime(timeString) {
+        if (!timeString) return "Time not available";
+
+        const parts = timeString.split(":");
+
+        if (parts.length !== 2) return timeString;
+
+        const date = new Date();
+
+        date.setHours(
+            Number(parts[0]),
+            Number(parts[1]),
+            0,
+            0
+        );
+
+        return date.toLocaleTimeString("en-US", {
+            hour: "numeric",
+            minute: "2-digit"
+        });
+    }
+
+    function isUpcoming(schedule) {
+        if (!schedule) return false;
+
+        const date = getLocalDate(schedule.date);
+
+        if (!date) return false;
+
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        date.setHours(0, 0, 0, 0);
+
+        return date >= today;
+    }
+
+    function getSchedule(scheduleId) {
+        return schedules.find(function (schedule) {
+            return String(schedule.id) === String(scheduleId);
+        });
+    }
+
+    function getSong(songId) {
+        return songs.find(function (song) {
+            return String(song.id) === String(songId);
+        });
+    }
+
+    function getAssignmentStatus(assignment, schedule) {
+        if (
+            String(assignment.status || "").toLowerCase() === "completed"
+        ) {
+            return "Completed";
+        }
+
+        if (schedule && !isUpcoming(schedule)) {
+            return "Completed";
+        }
+
+        if (
+            String(assignment.status || "").toLowerCase() === "cancelled" ||
+            String(assignment.status || "").toLowerCase() === "canceled"
+        ) {
+            return "Cancelled";
+        }
+
+        return "Upcoming";
+    }
+
+    // =========================================
+    // LOAD DATA
+    // =========================================
+
+    function loadData() {
+        try {
+            assignments = JSON.parse(
+                localStorage.getItem(ASSIGNMENTS_KEY) || "[]"
+            );
+
+            schedules = JSON.parse(
+                localStorage.getItem(SCHEDULES_KEY) || "[]"
+            );
+
+            songs = JSON.parse(
+                localStorage.getItem(SONGS_KEY) || "[]"
+            );
+
+            if (!Array.isArray(assignments)) assignments = [];
+            if (!Array.isArray(schedules)) schedules = [];
+            if (!Array.isArray(songs)) songs = [];
+
+        } catch (error) {
+            console.error("Unable to load assignment data:", error);
+
+            assignments = [];
+            schedules = [];
+            songs = [];
+        }
+    }
+
+    // =========================================
+    // FONT SIZE SETTINGS
+    // =========================================
+
+    function loadSongFontSize() {
+        const savedSize = Number(
+            localStorage.getItem(FONT_SIZE_KEY)
+        );
+
+        if (
+            Number.isFinite(savedSize) &&
+            savedSize >= 0.85 &&
+            savedSize <= 2
+        ) {
+            songFontSize = savedSize;
+        } else {
+            songFontSize = 1.15;
+        }
+
+        updateSongFontSize();
+    }
+
+    function updateSongFontSize() {
+        songContent.style.fontSize = songFontSize + "rem";
+    }
+
+    function changeSongFontSize(amount) {
+        songFontSize = Math.min(
+            2,
+            Math.max(
+                0.85,
+                Math.round((songFontSize + amount) * 100) / 100
+            )
+        );
+
+        localStorage.setItem(
+            FONT_SIZE_KEY,
+            String(songFontSize)
+        );
+
+        updateSongFontSize();
+    }
+
+    // =========================================
+    // GET CURRENT USER ASSIGNMENTS
+    // =========================================
+
+    function isMyAssignment(assignment) {
+        if (!currentUser) return false;
+
+        const myMemberId = currentUser.memberId
+            ? String(currentUser.memberId)
+            : "";
+
+        const assignmentMemberId = assignment.memberId
+            ? String(assignment.memberId)
+            : "";
+
+        if (
+            myMemberId &&
+            assignmentMemberId &&
+            myMemberId === assignmentMemberId
+        ) {
+            return true;
+        }
+
+        return String(assignment.memberEmail || "").toLowerCase() ===
+            String(currentUser.email || "").toLowerCase();
+    }
+
+    function getMyAssignments() {
+        return assignments.filter(isMyAssignment);
+    }
+
+    // =========================================
+    // STATISTICS
+    // =========================================
+
+    function updateStatistics(myAssignments) {
+        let upcomingCount = 0;
+
+        const assignedSongIds = new Set();
+
+        myAssignments.forEach(function (assignment) {
+            const schedule = getSchedule(assignment.scheduleId);
+
+            if (
+                getAssignmentStatus(assignment, schedule) === "Upcoming"
+            ) {
+                upcomingCount++;
+            }
+
+            (assignment.songIds || []).forEach(function (songId) {
+                assignedSongIds.add(String(songId));
+            });
+        });
+
+        document.getElementById("totalAssignments").textContent =
+            myAssignments.length;
+
+        document.getElementById("upcomingAssignments").textContent =
+            upcomingCount;
+
+        document.getElementById("totalAssignedSongs").textContent =
+            assignedSongIds.size;
+    }
+
+    // =========================================
+    // RENDER ASSIGNMENTS
+    // =========================================
+
+    function renderAssignments() {
+        const myAssignments = getMyAssignments();
+
+        updateStatistics(myAssignments);
+
+        const searchTerm =
+            searchInput.value.trim().toLowerCase();
+
+        const selectedStatus = statusFilter.value;
+
+        const filteredAssignments = myAssignments.filter(function (assignment) {
+            const schedule = getSchedule(assignment.scheduleId);
+
+            const assignmentStatus = getAssignmentStatus(
+                assignment,
+                schedule
+            );
+
+            const assignedSongs = (assignment.songIds || [])
+                .map(getSong)
+                .filter(Boolean);
+
+            const searchableText = [
+                schedule ? schedule.activity : "",
+                schedule ? schedule.location : "",
+                assignment.musicalPart,
+                assignment.notes,
+                ...assignedSongs.map(song => song.title),
+                ...assignedSongs.map(song => song.artist)
+            ].join(" ").toLowerCase();
+
+            const matchesSearch =
+                searchableText.includes(searchTerm);
+
+            const matchesStatus =
+                selectedStatus === "all" ||
+                assignmentStatus.toLowerCase() ===
+                    selectedStatus.toLowerCase();
+
+            return matchesSearch && matchesStatus;
+        });
+
+        document.getElementById("assignmentCount").textContent =
+            filteredAssignments.length +
+            (filteredAssignments.length === 1
+                ? " assignment"
+                : " assignments");
+
+        if (filteredAssignments.length === 0) {
+            assignmentsContainer.innerHTML = `
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm text-center py-5">
+                        <div class="card-body">
+
+                            <i class="bi bi-calendar-x fs-1 text-muted"></i>
+
+                            <h5 class="fw-bold mt-3">
+                                No Assignments Found
+                            </h5>
+
+                            <p class="text-muted mb-0">
+                                No assignments match your search or selected filter.
+                            </p>
+
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            return;
+        }
+
+        filteredAssignments.sort(function (a, b) {
+            const scheduleA = getSchedule(a.scheduleId);
+            const scheduleB = getSchedule(b.scheduleId);
+
+            return (scheduleA?.date || "").localeCompare(
+                scheduleB?.date || ""
+            );
+        });
+
+        assignmentsContainer.innerHTML = filteredAssignments.map(function (assignment) {
+            const schedule = getSchedule(assignment.scheduleId);
+
+            const activity = schedule
+                ? schedule.activity
+                : "Schedule Not Available";
+
+            const date = schedule
+                ? formatDate(schedule.date)
+                : "Date not available";
+
+            const time = schedule
+                ? formatTime(schedule.time)
+                : "Time not available";
+
+            const location = schedule
+                ? schedule.location || "Location not available"
+                : "Location not available";
+
+            const status = getAssignmentStatus(assignment, schedule);
+
+            const badgeClass = status === "Completed"
+                ? "bg-secondary"
+                : status === "Cancelled"
+                    ? "bg-danger"
+                    : "bg-success";
+
+            const assignedSongs = (assignment.songIds || [])
+                .map(getSong)
+                .filter(Boolean);
+
+            const songList = assignedSongs.length
+                ? assignedSongs.map(function (song) {
+                    return `
+                        <span class="badge bg-light text-dark border me-1 mb-1">
+                            <i class="bi bi-music-note me-1"></i>
+                            ${escapeHTML(song.title)}
+                        </span>
+                    `;
+                }).join("")
+                : `<span class="small text-muted">No songs assigned</span>`;
+
+            return `
+                <div class="col-lg-6">
+
+                    <div class="card border-0 shadow-sm h-100">
+
+                        <div class="card-body p-4">
+
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+
+                                <div>
+                                    <span class="small text-muted">
+                                        Worship Activity
+                                    </span>
+
+                                    <h5 class="fw-bold mt-1 mb-0">
+                                        ${escapeHTML(activity)}
+                                    </h5>
+                                </div>
+
+                                <span class="badge ${badgeClass}">
+                                    ${escapeHTML(status)}
+                                </span>
+
+                            </div>
+
+                            <div class="mb-2">
+                                <i class="bi bi-calendar3 text-muted me-2"></i>
+                                ${escapeHTML(date)}
+                            </div>
+
+                            <div class="mb-2">
+                                <i class="bi bi-clock text-muted me-2"></i>
+                                ${escapeHTML(time)}
+                            </div>
+
+                            <div class="mb-3">
+                                <i class="bi bi-geo-alt text-muted me-2"></i>
+                                ${escapeHTML(location)}
+                            </div>
+
+                            <hr>
+
+                            <div class="mb-3">
+
+                                <span class="small text-muted d-block mb-1">
+                                    Your Musical Part
+                                </span>
+
+                                <span class="badge text-bg-primary">
+                                    <i class="bi bi-mic me-1"></i>
+                                    ${escapeHTML(assignment.musicalPart || "Not specified")}
+                                </span>
+
+                            </div>
+
+                            <div class="mb-3">
+
+                                <span class="small text-muted d-block mb-2">
+                                    Assigned Songs
+                                </span>
+
+                                ${songList}
+
+                            </div>
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-primary btn-sm view-assignment-btn"
+                                data-assignment-id="${escapeHTML(assignment.id)}">
+
+                                <i class="bi bi-eye me-1"></i>
+                                View Details
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            `;
+        }).join("");
+    }
+
+    // =========================================
+    // RENDER ASSIGNMENT DETAILS
+    // =========================================
+
+    function viewAssignmentDetails(assignmentId) {
+        const assignment = assignments.find(function (item) {
+            return String(item.id) === String(assignmentId);
+        });
+
+        if (!assignment || !isMyAssignment(assignment)) return;
+
+        currentAssignment = assignment;
+
+        currentAssignedSongs = (assignment.songIds || [])
+            .map(getSong)
+            .filter(Boolean);
+
+        const schedule = getSchedule(assignment.scheduleId);
+
+        document.getElementById("detailActivity").textContent =
+            schedule
+                ? schedule.activity
+                : "Schedule Not Available";
+
+        document.getElementById("detailDate").textContent =
+            schedule
+                ? formatDate(schedule.date) +
+                    " at " +
+                    formatTime(schedule.time)
+                : "Date and time not available";
+
+        document.getElementById("detailLocation").textContent =
+            schedule
+                ? schedule.location || "Not available"
+                : "Not available";
+
+        document.getElementById("detailPart").textContent =
+            assignment.musicalPart || "Not specified";
+
+        document.getElementById("detailStatus").textContent =
+            getAssignmentStatus(assignment, schedule);
+
+        document.getElementById("detailNotes").textContent =
+            assignment.notes || "No additional notes.";
+
+        const detailSongs =
+            document.getElementById("detailSongs");
+
+        if (currentAssignedSongs.length === 0) {
+            detailSongs.innerHTML = `
+                <p class="text-muted small mb-0">
+                    No songs assigned.
+                </p>
+            `;
+        } else {
+            detailSongs.innerHTML = currentAssignedSongs.map(function (song) {
+                return `
+                    <button
+                        type="button"
+                        class="btn btn-light border w-100 text-start mb-2 assigned-song-btn"
+                        data-song-id="${escapeHTML(song.id)}">
+
+                        <span class="fw-semibold d-block">
+                            <i class="bi bi-music-note-beamed me-2"></i>
+                            ${escapeHTML(song.title)}
+                        </span>
+
+                        <span class="small text-muted">
+                            ${escapeHTML(song.artist || "Unknown Artist")}
+                        </span>
+
+                    </button>
+                `;
+            }).join("");
+        }
+
+        renderSongSelector();
+
+        const lyricsPreview =
+            document.getElementById("detailSongLyrics");
+
+        if (lyricsPreview) {
+            lyricsPreview.innerHTML = `
+                <p class="text-muted small mb-0">
+                    Select a song to open its full-screen lyrics viewer.
+                </p>
+            `;
+        }
+
+        pendingSongId = null;
+
+        detailsModal.show();
+    }
+
+    // =========================================
+    // SONG SELECTOR
+    // =========================================
+
+    function renderSongSelector() {
+        if (!songSelector) return;
+
+        if (currentAssignedSongs.length === 0) {
+            songSelector.innerHTML = `
+                <option value="">No songs available</option>
+            `;
+
+            songSelector.disabled = true;
+            return;
+        }
+
+        songSelector.disabled = false;
+
+        songSelector.innerHTML = `
+            <option value="">Choose a song to open</option>
+
+            ${currentAssignedSongs.map(function (song) {
+                return `
+                    <option value="${escapeHTML(song.id)}">
+                        ${escapeHTML(song.title)}
+                    </option>
+                `;
+            }).join("")}
+        `;
+    }
+
+    // =========================================
+    // OPEN FULL-SCREEN SONG VIEWER
+    // =========================================
+
+    function openSongViewer(songId) {
+        const song = currentAssignedSongs.find(function (item) {
+            return String(item.id) === String(songId);
+        });
+
+        if (!song) return;
+
+        pendingSongId = String(songId);
+
+        detailsModal.hide();
+    }
+
+    // =========================================
+    // DISPLAY LYRICS ONLY
+    // =========================================
+
+    function displaySoloSong(songId) {
+        const song = currentAssignedSongs.find(function (item) {
+            return String(item.id) === String(songId);
+        });
+
+        if (!song) return;
+
+        document.getElementById("soloSongTitle").textContent =
+            song.title || "Untitled Song";
+
+        document.getElementById("soloSongArtist").textContent =
+            song.artist || "Unknown Artist";
+
+        const formatElement =
+            document.getElementById("soloSongFormat");
+
+        if (formatElement) {
+            formatElement.textContent = "Lyrics Only";
+        }
+
+        const lyrics = String(song.lyrics || "").trim();
+
+        songContent.textContent = lyrics
+            ? lyrics
+            : "Lyrics have not been added to this song yet.";
+
+        updateSongFontSize();
+
+        const scrollArea =
+            document.getElementById("soloSongScrollArea");
+
+        if (scrollArea) {
+            scrollArea.scrollTop = 0;
+            scrollArea.scrollLeft = 0;
+        }
+
+        soloSongModal.show();
+    }
+
+    // =========================================
+    // EVENT LISTENERS
+    // =========================================
+
+    function initializeEvents() {
+
+        searchInput.addEventListener("input", renderAssignments);
+
+        statusFilter.addEventListener("change", renderAssignments);
+
+        // View Assignment Details.
+        assignmentsContainer.addEventListener("click", function (event) {
+            const button = event.target.closest(".view-assignment-btn");
+
+            if (!button) return;
+
+            viewAssignmentDetails(button.dataset.assignmentId);
+        });
+
+        // Select song using dropdown.
+        if (songSelector) {
+            songSelector.addEventListener("change", function () {
+                if (!songSelector.value) return;
+
+                openSongViewer(songSelector.value);
+            });
+        }
+
+        // Select song by clicking its button.
+        document.getElementById("detailSongs").addEventListener(
+            "click",
+            function (event) {
+                const button = event.target.closest(".assigned-song-btn");
+
+                if (!button) return;
+
+                openSongViewer(button.dataset.songId);
+            }
+        );
+
+        // Optional existing Full Screen button.
+        const openLyricsButton =
+            document.getElementById("openLyricsViewer");
+
+        if (openLyricsButton) {
+            openLyricsButton.addEventListener("click", function () {
+                if (!songSelector || !songSelector.value) {
+                    alert("Please select a song first.");
+                    return;
+                }
+
+                openSongViewer(songSelector.value);
+            });
+        }
+
+        // Assignment Details closes first, then lyrics viewer opens.
+        document.getElementById("assignmentDetailsModal").addEventListener(
+            "hidden.bs.modal",
+            function () {
+                if (!pendingSongId) return;
+
+                const selectedSongId = pendingSongId;
+
+                pendingSongId = null;
+
+                displaySoloSong(selectedSongId);
+            }
+        );
+
+        // Close lyrics viewer and return to Assignment Details.
+        document.getElementById("soloSongModal").addEventListener(
+            "hidden.bs.modal",
+            function () {
+                if (currentAssignment) {
+                    detailsModal.show();
+                }
+            }
+        );
+
+        document.getElementById("decreaseSongFont").addEventListener(
+            "click",
+            function () {
+                changeSongFontSize(-0.1);
+            }
+        );
+
+        document.getElementById("increaseSongFont").addEventListener(
+            "click",
+            function () {
+                changeSongFontSize(0.1);
+            }
+        );
+
+        // Logout.
+        const logoutBtn = document.getElementById("logoutBtn");
+
+        if (logoutBtn) {
+            logoutBtn.addEventListener("click", function (event) {
+                event.preventDefault();
+
+                if (typeof window.WorshipHubAuth?.logout === "function") {
+                    window.WorshipHubAuth.logout();
+                } else {
+                    localStorage.removeItem("worshiphub_session");
+                    window.location.href = "index.html";
+                }
+            });
+        }
+    }
+
+    // =========================================
+    // INITIALIZE MODULE
+    // =========================================
+
+    async function initialize() {
+        if (!window.WorshipHubAuth) {
+            window.location.href = "index.html";
+            return;
+        }
+
+        try {
+            currentUser = await window.WorshipHubAuth.getIdentity();
+
+            if (!currentUser) {
+                window.location.href = "index.html";
+                return;
+            }
+
+            if (currentUser.role !== "singer") {
+                if (currentUser.role === "admin") {
+                    window.location.href = "admin-dashboard.html";
+                } else if (currentUser.role === "musician") {
+                    window.location.href = "musician-dashboard.html";
+                } else {
+                    window.location.href = "index.html";
+                }
+
+                return;
+            }
+
+            document.getElementById("userName").textContent =
+                currentUser.name || "Singer";
+
+            const userEmail = document.getElementById("userEmail");
+
+            if (userEmail) {
+                userEmail.textContent =
+                    currentUser.email || "Singer";
+            }
+
+            detailsModal = new bootstrap.Modal(
+                document.getElementById("assignmentDetailsModal")
+            );
+
+            soloSongModal = new bootstrap.Modal(
+                document.getElementById("soloSongModal")
+            );
+
+            loadData();
+            loadSongFontSize();
+            initializeEvents();
+            renderAssignments();
+
+            console.log("WorshipHub Singer Assignments loaded.");
+
+        } catch (error) {
+            console.error(
+                "Singer Assignments initialization error:",
+                error
+            );
+
+            assignmentsContainer.innerHTML = `
+                <div class="col-12">
+                    <div class="alert alert-danger">
+                        Unable to load your assignments. Please refresh the page.
+                    </div>
+                </div>
+            `;
+        }
+    }
+
+    initialize();
+
+})();

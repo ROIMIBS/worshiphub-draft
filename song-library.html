@@ -1,0 +1,477 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Song Library | WorshipHub</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="dashboard-page">
+
+<div class="dashboard-wrapper">
+
+    <!-- SIDEBAR -->
+    <aside class="dashboard-sidebar">
+
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <i class="bi bi-music-note-beamed"></i>
+            </div>
+            <span>WorshipHub</span>
+        </div>
+
+        <p class="sidebar-label" id="sidebarMenuLabel">MENU</p>
+
+        <nav class="sidebar-nav">
+
+            <a href="admin-dashboard.html" class="sidebar-link" id="dashboardNavLink">
+                <i class="bi bi-grid"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="schedules.html" class="sidebar-link admin-only d-none">
+                <i class="bi bi-calendar-event"></i>
+                <span>Schedules</span>
+            </a>
+
+            <a href="my-assignments.html" class="sidebar-link musician-only d-none">
+                <i class="bi bi-person-check"></i>
+                <span>My Assignments</span>
+            </a>
+
+            <a href="singer-assignments.html" class="sidebar-link singer-only d-none">
+                <i class="bi bi-person-check"></i>
+                <span>My Assignments</span>
+            </a>
+
+            <a href="song-library.html" class="sidebar-link">
+                <i class="bi bi-music-note-list"></i>
+                <span>Song Library</span>
+            </a>
+
+            <a href="notifications.html" class="sidebar-link">
+                <i class="bi bi-bell"></i>
+                <span>Notifications</span>
+            </a>
+
+            <a href="members-teams.html" class="sidebar-link admin-only d-none">
+                <i class="bi bi-people"></i>
+                <span>Members & Teams</span>
+            </a>
+
+            <a href="setlists.html" class="sidebar-link admin-only d-none">
+                <i class="bi bi-list-check"></i>
+                <span>Setlists</span>
+            </a>
+
+            <a href="manage-assignments.html" class="sidebar-link admin-only d-none">
+                <i class="bi bi-person-check"></i>
+                <span>Assignments</span>
+            </a>
+
+        </nav>
+
+        <div class="sidebar-bottom">
+
+            <p class="sidebar-label">ACCOUNT</p>
+
+            <a href="my-profile.html" class="sidebar-link">
+                <i class="bi bi-person-circle"></i>
+                <span>My Profile</span>
+            </a>
+
+            <button type="button"
+                    class="sidebar-link border-0 bg-transparent w-100 text-start"
+                    id="logoutBtn">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Logout</span>
+            </button>
+
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="dashboard-main">
+
+        <header class="dashboard-topbar">
+
+            <div>
+                <h5 class="mb-1" id="pageTopTitle">Song Library</h5>
+                <small class="text-muted" id="pageTopSubtitle">WorshipHub</small>
+            </div>
+
+            <div class="admin-user-info">
+                <div class="text-end">
+                    <strong class="d-block" id="userName">Loading...</strong>
+                    <small class="text-muted" id="userRole">User</small>
+                </div>
+
+                <div class="admin-avatar">
+                    <i class="bi bi-person"></i>
+                </div>
+            </div>
+
+        </header>
+
+        <main class="dashboard-content">
+
+            <!-- PAGE HEADER -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+
+                <div>
+                    <h2 class="mb-1">Song Library</h2>
+                    <p class="text-muted mb-0" id="pageDescription">
+                        Browse worship songs, lyrics, and chords.
+                    </p>
+                </div>
+
+                <button type="button"
+                        class="btn btn-brand px-4 admin-only d-none"
+                        id="addSongBtn">
+                    <i class="bi bi-plus-lg me-2"></i>
+                    Add New Song
+                </button>
+
+            </div>
+
+            <!-- STATISTICS -->
+            <div class="row g-3 mb-4">
+
+                <div class="col-md-4">
+                    <div class="dashboard-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p>Total Songs</p>
+                                <h3 id="totalSongs">0</h3>
+                                <small class="text-muted">Songs in the library</small>
+                            </div>
+                            <div class="stat-icon orange">
+                                <i class="bi bi-music-note-list"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="dashboard-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p>Praise Songs</p>
+                                <h3 id="praiseSongs">0</h3>
+                                <small class="text-muted">Praise category</small>
+                            </div>
+                            <div class="stat-icon purple">
+                                <i class="bi bi-heart"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-4">
+                    <div class="dashboard-stat-card">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <p>Worship Songs</p>
+                                <h3 id="worshipSongs">0</h3>
+                                <small class="text-muted">Worship category</small>
+                            </div>
+                            <div class="stat-icon teal">
+                                <i class="bi bi-music-note-beamed"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- SONG TABLE -->
+            <div class="dashboard-panel">
+
+                <div class="panel-heading">
+                    <div>
+                        <h5>All Songs</h5>
+                        <p id="songTableDescription">Browse the worship music collection.</p>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-4">
+
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <span class="input-group-text bg-white">
+                                <i class="bi bi-search"></i>
+                            </span>
+
+                            <input type="search"
+                                   class="form-control"
+                                   id="songSearch"
+                                   placeholder="Search song title or artist...">
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <select class="form-select" id="categoryFilter">
+                            <option value="all">All Categories</option>
+                            <option value="Praise">Praise</option>
+                            <option value="Worship">Worship</option>
+                        </select>
+                    </div>
+
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table dashboard-table align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>Song Title</th>
+                                <th>Artist</th>
+                                <th>Category</th>
+                                <th>Key</th>
+                                <th>Tempo</th>
+                                <th>Content</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="songTableBody"></tbody>
+
+                    </table>
+
+                </div>
+
+                <div id="emptySongs" class="text-center py-5 d-none">
+                    <i class="bi bi-music-note-list fs-1 text-muted"></i>
+                    <h5 class="mt-3">No songs found</h5>
+                    <p class="text-muted mb-0">
+                        Try changing your search or category filter.
+                    </p>
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- ADD / EDIT SONG MODAL -->
+<div class="modal fade" id="songModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+
+            <form id="songForm">
+
+                <div class="modal-header">
+                    <h5 class="modal-title fw-bold" id="songModalTitle">Add New Song</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+
+                <div class="modal-body">
+
+                    <input type="hidden" id="songId">
+
+                    <div class="row g-3">
+
+                        <div class="col-md-6">
+                            <label for="songTitle" class="form-label">Song Title</label>
+                            <input type="text" class="form-control" id="songTitle" required>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="songArtist" class="form-label">Artist / Composer</label>
+                            <input type="text" class="form-control" id="songArtist" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="songCategory" class="form-label">Category</label>
+                            <select class="form-select" id="songCategory" required>
+                                <option value="">Select category</option>
+                                <option value="Praise">Praise</option>
+                                <option value="Worship">Worship</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="songKey" class="form-label">Musical Key</label>
+                            <select class="form-select" id="songKey" required>
+                                <option value="">Select key</option>
+                                <option>C</option>
+                                <option>C#</option>
+                                <option>Db</option>
+                                <option>D</option>
+                                <option>D#</option>
+                                <option>Eb</option>
+                                <option>E</option>
+                                <option>F</option>
+                                <option>F#</option>
+                                <option>Gb</option>
+                                <option>G</option>
+                                <option>G#</option>
+                                <option>Ab</option>
+                                <option>A</option>
+                                <option>A#</option>
+                                <option>Bb</option>
+                                <option>B</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="songTempo" class="form-label">Tempo (BPM)</label>
+                            <input type="number" class="form-control" id="songTempo"
+                                   min="1" max="300" required>
+                        </div>
+
+                        <div class="col-12">
+                            <hr>
+                            <h6 class="fw-bold mb-1">Song Lyrics and Chords</h6>
+                            <p class="text-muted small mb-0">
+                                Enter lyrics and chord content separately.
+                            </p>
+                        </div>
+
+                        <div class="col-12" id="lyricsField">
+                            <label for="songLyrics" class="form-label">Song Lyrics</label>
+                            <textarea class="form-control" id="songLyrics"
+                                      rows="7"
+                                      placeholder="Enter song lyrics..."></textarea>
+                        </div>
+
+                        <div class="col-12" id="chordContentField">
+                            <label for="chordContent" class="form-label">Chord Content</label>
+
+                            <textarea class="form-control font-monospace"
+                                      id="chordContent"
+                                      rows="10"
+                                      spellcheck="false"
+                                      placeholder="Enter chord progressions or chord arrangements..."></textarea>
+
+                            <small class="text-muted" id="chordContentHelp">
+                                Enter chord content separately from the song lyrics.
+                            </small>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="songLink" class="form-label">
+                                Song Reference Link (Optional)
+                            </label>
+                            <input type="url" class="form-control" id="songLink"
+                                   placeholder="https://example.com">
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-brand px-4" id="saveSongBtn">
+                        Save Song
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+</div>
+
+<!-- FULL-SCREEN SOLO SONG VIEWER -->
+<div class="modal fade" id="soloSongModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="solo-song-header">
+                <div class="container-fluid py-3">
+                    <div class="d-flex justify-content-between align-items-center gap-3">
+
+                        <div class="flex-grow-1 min-width-0">
+                            <h5 class="fw-bold mb-1" id="soloSongTitle">Song Title</h5>
+                            <small id="soloSongArtist">Artist</small>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary font-control-btn"
+                                    id="decreaseSongFont">
+                                A-
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary font-control-btn"
+                                    id="increaseSongFont">
+                                A+
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-dark"
+                                    data-bs-dismiss="modal">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+            <div class="solo-song-body">
+                <div class="solo-song-content-wrapper">
+                    <pre id="soloSongContent" class="solo-song-content"></pre>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- DELETE SONG MODAL -->
+<div class="modal fade" id="deleteSongModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold">Delete Song</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <p class="mb-1">Are you sure you want to delete this song?</p>
+                <strong id="deleteSongName"></strong>
+                <p class="text-muted small mt-2 mb-0">This action cannot be undone.</p>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                    Cancel
+                </button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteSongBtn">
+                    Delete Song
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/dashboard.js"></script>
+<script src="js/song-library.js"></script>
+
+</body>
+</html>

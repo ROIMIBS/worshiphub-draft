@@ -1,0 +1,274 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Admin Dashboard | WorshipHub</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="dashboard-page">
+
+<div class="dashboard-wrapper">
+
+    <!-- SIDEBAR -->
+    <aside class="dashboard-sidebar">
+
+        <div class="sidebar-brand">
+            <div class="brand-icon">
+                <i class="bi bi-music-note-beamed"></i>
+            </div>
+            <span>WorshipHub</span>
+        </div>
+
+        <p class="sidebar-label" id="sidebarMenuLabel">MENU</p>
+
+        <nav class="sidebar-nav">
+
+            <a href="admin-dashboard.html" class="sidebar-link active" id="dashboardNavLink">
+                <i class="bi bi-grid"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="schedules.html" class="sidebar-link">
+                <i class="bi bi-calendar-event"></i>
+                <span>Schedules</span>
+            </a>
+
+            <a href="my-assignments.html" class="sidebar-link musician-only d-none">
+                <i class="bi bi-person-check"></i>
+                <span>My Assignments</span>
+            </a>
+
+            <a href="song-library.html" class="sidebar-link">
+                <i class="bi bi-music-note-list"></i>
+                <span>Song Library</span>
+            </a>
+
+            <a href="notifications.html" class="sidebar-link">
+                <i class="bi bi-bell"></i>
+                <span>Notifications</span>
+            </a>
+
+            <a href="members-teams.html" class="sidebar-link">
+                <i class="bi bi-people"></i>
+                <span>Members & Teams</span>
+            </a>
+
+            <a href="setlists.html" class="sidebar-link">
+                <i class="bi bi-list-check"></i>
+                <span>Setlists</span>
+            </a>
+
+            <a href="manage-assignments.html" class="sidebar-link">
+                <i class="bi bi-person-check"></i>
+                <span>Assignments</span>
+            </a>
+
+        </nav>
+
+        <!-- ACCOUNT -->
+        <div class="sidebar-bottom">
+
+            <p class="sidebar-label">ACCOUNT</p>
+
+            <a href="my-profile.html" class="sidebar-link">
+                <i class="bi bi-person-circle"></i>
+                <span>My Profile</span>
+            </a>
+
+            <button type="button"
+                    class="sidebar-link border-0 bg-transparent w-100 text-start"
+                    id="logoutBtn">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Logout</span>
+            </button>
+
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <div class="dashboard-main">
+
+        <!-- TOPBAR -->
+        <header class="dashboard-topbar">
+
+            <div>
+                <h5 class="mb-1" id="pageTopTitle">Admin Dashboard</h5>
+                <small class="text-muted" id="pageTopSubtitle">WorshipHub</small>
+            </div>
+
+            <div class="admin-user-info">
+
+                <div class="text-end">
+                    <strong class="d-block" id="userName">Loading...</strong>
+                    <small class="text-muted" id="userEmail">Loading...</small>
+                </div>
+
+                <div class="admin-avatar">
+                    <i class="bi bi-person"></i>
+                </div>
+
+            </div>
+
+        </header>
+
+        <!-- DASHBOARD CONTENT -->
+        <main class="dashboard-content">
+
+            <!-- PAGE HEADER -->
+            <div class="mb-4">
+
+                <h2 class="mb-1">Overview</h2>
+
+                <p class="text-muted mb-0">
+                    Here's what's happening in your worship ministry.
+                </p>
+
+            </div>
+
+            <!-- SUMMARY CARDS -->
+            <div class="row g-3 mb-4">
+
+                <!-- TOTAL MEMBERS -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="dashboard-stat-card">
+
+                        <div class="stat-icon orange">
+                            <i class="bi bi-people"></i>
+                        </div>
+
+                        <p>Total Members</p>
+                        <h3 id="totalMembers">0</h3>
+
+                        <small class="text-muted">Registered members</small>
+
+                    </div>
+                </div>
+
+                <!-- UPCOMING SCHEDULES -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="dashboard-stat-card">
+
+                        <div class="stat-icon teal">
+                            <i class="bi bi-calendar-event"></i>
+                        </div>
+
+                        <p>Upcoming Schedules</p>
+                        <h3 id="upcomingScheduleCount">0</h3>
+
+                        <small class="text-muted">Scheduled activities</small>
+
+                    </div>
+                </div>
+
+                <!-- SONG LIBRARY -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="dashboard-stat-card">
+
+                        <div class="stat-icon purple">
+                            <i class="bi bi-music-note-list"></i>
+                        </div>
+
+                        <p>Song Library</p>
+                        <h3 id="songCount">0</h3>
+
+                        <small class="text-muted">Available songs</small>
+
+                    </div>
+                </div>
+
+                <!-- ACTIVE TEAMS -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="dashboard-stat-card">
+
+                        <div class="stat-icon green">
+                            <i class="bi bi-diagram-3"></i>
+                        </div>
+
+                        <p>Active Teams</p>
+                        <h3 id="activeTeams">0</h3>
+
+                        <small class="text-muted">Ministry teams</small>
+
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- UPCOMING SCHEDULES -->
+            <div class="row g-3">
+
+                <div class="col-12">
+
+                    <div class="dashboard-panel h-100">
+
+                        <div class="panel-heading">
+
+                            <div>
+                                <h5>Upcoming Schedules</h5>
+                                <p>View your ministry's upcoming activities.</p>
+                            </div>
+
+                            <a href="schedules.html" class="panel-link">
+                                View All
+                            </a>
+
+                        </div>
+
+                        <div class="table-responsive">
+
+                            <table class="table align-middle dashboard-table mb-0">
+
+                                <thead>
+                                    <tr>
+                                        <th>Activity</th>
+                                        <th>Date</th>
+                                        <th>Time</th>
+                                        <th>Team</th>
+                                        <th>Status</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="dashboardUpcomingSchedules">
+
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-4">
+                                            Loading schedules...
+                                        </td>
+                                    </tr>
+
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
+
+<!-- SCRIPTS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script src="js/config.js"></script>
+<script src="js/auth.js"></script>
+<script src="js/dashboard.js"></script>
+
+</body>
+</html>
