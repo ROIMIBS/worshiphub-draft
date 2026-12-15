@@ -1903,3 +1903,62 @@ body {
     margin-top: 20px !important;
     opacity: 0.85;
 }
+
+/* =========================================
+   LOGIN LAYOUT v3.5 (fluid: always fits the window height on desktop)
+   ========================================= */
+@media (min-width: 992px) {
+    .auth-page .auth-side {
+        padding: clamp(12px, 2.5vh, 32px) 40px;
+    }
+
+    .auth-page .auth-heading {
+        margin-bottom: clamp(10px, 2.4vh, 24px);
+    }
+
+    .auth-page .auth-heading .eyebrow {
+        margin-bottom: clamp(6px, 1.2vh, 14px);
+    }
+
+    .auth-page .auth-heading h2 {
+        font-size: clamp(22px, 3.6vh, 32px);
+        margin-bottom: clamp(4px, 0.8vh, 8px);
+    }
+
+    .auth-page .auth-heading p {
+        font-size: clamp(12px, 1.7vh, 15px);
+    }
+
+    .auth-page .form-label {
+        font-size: clamp(12px, 1.7vh, 15px);
+        margin-bottom: clamp(4px, 0.8vh, 8px);
+    }
+
+    .auth-page .auth-wrap .mb-3 {
+        margin-bottom: clamp(8px, 1.8vh, 16px) !important;
+    }
+
+    .auth-page .auth-wrap .mb-4 {
+        margin-bottom: clamp(8px, 2vh, 20px) !important;
+    }
+
+    .auth-page .input-group-lg > .form-control,
+    .auth-page .input-group-lg > .input-group-text,
+    .auth-page .input-group-lg > .btn {
+        font-size: clamp(13px, 1.8vh, 16px);
+        min-height: clamp(38px, 5.6vh, 54px);
+    }
+
+    .auth-page .btn-brand {
+        min-height: clamp(38px, 5.6vh, 54px);
+    }
+
+    .auth-page .demo-box {
+        margin-top: clamp(10px, 2.2vh, 28px) !important;
+        padding: clamp(8px, 1.4vh, 12px) 14px;
+    }
+
+    .auth-page .auth-legal {
+        margin-top: clamp(8px, 1.5vh, 20px) !important;
+    }
+}
