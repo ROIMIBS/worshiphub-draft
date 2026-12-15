@@ -1,9 +1,12 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
+    "use strict";
+
     console.log("WorshipHub Members & Teams loaded.");
 
     const STORAGE_KEY = "worshiphub_members";
+    const DEMO_MEMBER_SEED_KEY = "worshiphub_demo_member_profiles_seeded";
 
     // =========================================
     // ELEMENTS
@@ -74,7 +77,7 @@ document.addEventListener("DOMContentLoaded", function () {
     ];
 
     // =========================================
-    // DEMO MEMBERS
+    // DEFAULT DEMO MEMBERS
     // =========================================
 
     const demoMembers = [
@@ -130,6 +133,28 @@ document.addEventListener("DOMContentLoaded", function () {
     ];
 
     // =========================================
+    // DEMO LOGIN ACCOUNT PROFILES
+    // Must match auth.js member IDs
+    // =========================================
+
+    const demoAccountMembers = [
+        {
+            id: "demo-musician-member",
+            name: "Demo Musician",
+            team: "Musician",
+            position: "LEAD GUITARIST",
+            status: "Active"
+        },
+        {
+            id: "demo-singer-member",
+            name: "Demo Singer",
+            team: "Singer",
+            position: "LEAD VOCALIST",
+            status: "Active"
+        }
+    ];
+
+    // =========================================
     // MIGRATE OLD POSITION NAMES
     // =========================================
 
@@ -150,13 +175,17 @@ document.addEventListener("DOMContentLoaded", function () {
             return oldPositionMap[position];
         }
 
-        const normalizedPosition = String(position || "").toUpperCase().trim();
+        const normalizedPosition = String(position || "")
+            .toUpperCase()
+            .trim();
 
         if (allPositions.includes(normalizedPosition)) {
             return normalizedPosition;
         }
 
-        return team === "Singer" ? "BACKUP VOCALIST" : "LEAD GUITARIST";
+        return team === "Singer"
+            ? "BACKUP VOCALIST"
+            : "LEAD GUITARIST";
     }
 
     // =========================================
@@ -167,18 +196,55 @@ document.addEventListener("DOMContentLoaded", function () {
 
         const savedMembers = localStorage.getItem(STORAGE_KEY);
 
-        if (!savedMembers) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(demoMembers));
-            return demoMembers;
-        }
+        let parsedMembers = [];
 
         try {
 
-            const parsedMembers = JSON.parse(savedMembers);
+            if (!savedMembers) {
 
-            if (!Array.isArray(parsedMembers)) {
-                throw new Error("Invalid member data.");
+                // First-time initialization.
+                parsedMembers = demoMembers.map(member => ({
+                    ...member
+                }));
+
+            } else {
+
+                parsedMembers = JSON.parse(savedMembers);
+
+                if (!Array.isArray(parsedMembers)) {
+                    throw new Error("Invalid member data.");
+                }
+
             }
+
+            // -------------------------------------
+            // RESTORE DEMO ACCOUNT PROFILES ONCE
+            // -------------------------------------
+
+            const alreadySeeded =
+                localStorage.getItem(DEMO_MEMBER_SEED_KEY) === "true";
+
+            if (!alreadySeeded) {
+
+                demoAccountMembers.forEach(demoMember => {
+
+                    const exists = parsedMembers.some(member =>
+                        String(member.id) === String(demoMember.id)
+                    );
+
+                    if (!exists) {
+                        parsedMembers.push({ ...demoMember });
+                    }
+
+                });
+
+                localStorage.setItem(DEMO_MEMBER_SEED_KEY, "true");
+
+            }
+
+            // -------------------------------------
+            // MIGRATE EXISTING MEMBER RECORDS
+            // -------------------------------------
 
             return parsedMembers.map(member => {
 
@@ -186,13 +252,17 @@ document.addEventListener("DOMContentLoaded", function () {
 
                 // Migrate old team names.
                 if (team === "Worship Team") {
+
                     team = "Singer";
+
                 } else if (
                     team === "Music Team" ||
                     team === "Technical Team" ||
                     team === "Media Team"
                 ) {
+
                     team = "Musician";
+
                 }
 
                 if (team !== "Musician" && team !== "Singer") {
@@ -210,7 +280,14 @@ document.addEventListener("DOMContentLoaded", function () {
         } catch (error) {
 
             console.error("Unable to load members:", error);
-            return demoMembers;
+
+            // Recover using default records and demo accounts.
+            localStorage.setItem(DEMO_MEMBER_SEED_KEY, "true");
+
+            return [
+                ...demoMembers.map(member => ({ ...member })),
+                ...demoAccountMembers.map(member => ({ ...member }))
+            ];
 
         }
     }
@@ -222,7 +299,12 @@ document.addEventListener("DOMContentLoaded", function () {
     // =========================================
 
     function saveMembers() {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(members));
+
+        localStorage.setItem(
+            STORAGE_KEY,
+            JSON.stringify(members)
+        );
+
     }
 
     // =========================================
@@ -244,6 +326,7 @@ document.addEventListener("DOMContentLoaded", function () {
             return replacements[character];
 
         });
+
     }
 
     // =========================================
@@ -262,9 +345,22 @@ document.addEventListener("DOMContentLoaded", function () {
             member.team === "Singer"
         ).length;
 
-        document.getElementById("totalMembers").textContent = totalMembers;
-        document.getElementById("totalMusicians").textContent = totalMusicians;
-        document.getElementById("totalSingers").textContent = totalSingers;
+        const totalMembersElement = document.getElementById("totalMembers");
+        const totalMusiciansElement = document.getElementById("totalMusicians");
+        const totalSingersElement = document.getElementById("totalSingers");
+
+        if (totalMembersElement) {
+            totalMembersElement.textContent = totalMembers;
+        }
+
+        if (totalMusiciansElement) {
+            totalMusiciansElement.textContent = totalMusicians;
+        }
+
+        if (totalSingersElement) {
+            totalSingersElement.textContent = totalSingers;
+        }
+
     }
 
     // =========================================
@@ -280,7 +376,9 @@ document.addEventListener("DOMContentLoaded", function () {
         const filteredMembers = members.filter(member => {
 
             const matchesSearch =
-                String(member.name || "").toLowerCase().includes(searchValue);
+                String(member.name || "")
+                    .toLowerCase()
+                    .includes(searchValue);
 
             const matchesTeam =
                 selectedTeam === "" || member.team === selectedTeam;
@@ -306,6 +404,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
             updateStatistics();
             return;
+
         }
 
         filteredMembers.forEach(member => {
@@ -344,7 +443,9 @@ document.addEventListener("DOMContentLoaded", function () {
                             data-action="view"
                             data-id="${escapeHTML(member.id)}"
                             title="View Member">
+
                             <i class="bi bi-eye"></i>
+
                         </button>
 
                         <button
@@ -353,7 +454,9 @@ document.addEventListener("DOMContentLoaded", function () {
                             data-action="edit"
                             data-id="${escapeHTML(member.id)}"
                             title="Edit Member">
+
                             <i class="bi bi-pencil"></i>
+
                         </button>
 
                         <button
@@ -362,7 +465,9 @@ document.addEventListener("DOMContentLoaded", function () {
                             data-action="delete"
                             data-id="${escapeHTML(member.id)}"
                             title="Delete Member">
+
                             <i class="bi bi-trash"></i>
+
                         </button>
 
                     </div>
@@ -374,6 +479,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
 
         updateStatistics();
+
     }
 
     // =========================================
@@ -385,10 +491,15 @@ document.addEventListener("DOMContentLoaded", function () {
         memberForm.reset();
 
         document.getElementById("memberId").value = "";
-        document.getElementById("memberModalTitle").textContent = "Add Member";
-        document.getElementById("saveMemberBtn").textContent = "Save Member";
+
+        document.getElementById("memberModalTitle").textContent =
+            "Add Member";
+
+        document.getElementById("saveMemberBtn").textContent =
+            "Save Member";
 
         document.getElementById("memberStatus").value = "Active";
+
     }
 
     // =========================================
@@ -418,18 +529,24 @@ document.addEventListener("DOMContentLoaded", function () {
         const status = document.getElementById("memberStatus").value;
 
         if (!name || !team || !position || !status) {
+
             alert("Please complete all required fields.");
             return;
+
         }
 
         if (team !== "Musician" && team !== "Singer") {
+
             alert("Please select either Musician or Singer.");
             return;
+
         }
 
         if (!allPositions.includes(position)) {
+
             alert("Please select a valid musical position.");
             return;
+
         }
 
         const isSingerPosition = singerPositions.includes(position);
@@ -439,9 +556,15 @@ document.addEventListener("DOMContentLoaded", function () {
             (team === "Singer" && !isSingerPosition) ||
             (team === "Musician" && !isMusicianPosition)
         ) {
+
             alert("Please select a position that matches the selected team.");
             return;
+
         }
+
+        // -------------------------------------
+        // UPDATE EXISTING MEMBER
+        // -------------------------------------
 
         if (memberId) {
 
@@ -450,12 +573,13 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             if (memberIndex === -1) {
+
                 alert("Member not found.");
                 return;
+
             }
 
-            // Preserve existing optional properties for compatibility
-            // with other WorshipHub features.
+            // Preserve existing optional properties.
             members[memberIndex] = {
                 ...members[memberIndex],
                 name,
@@ -468,6 +592,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } else {
 
+            // ---------------------------------
+            // ADD NEW MEMBER
+            // ---------------------------------
+
             const newMember = {
                 id: Date.now(),
                 name,
@@ -479,6 +607,7 @@ document.addEventListener("DOMContentLoaded", function () {
             members.push(newMember);
 
             alert("Member added successfully!");
+
         }
 
         saveMembers();
@@ -508,8 +637,10 @@ document.addEventListener("DOMContentLoaded", function () {
         );
 
         if (!member) {
+
             alert("Member not found.");
             return;
+
         }
 
         if (action === "view") {
@@ -538,6 +669,7 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("viewMemberStatus").textContent = member.status;
 
         viewMemberModal.show();
+
     }
 
     // =========================================
@@ -554,10 +686,14 @@ document.addEventListener("DOMContentLoaded", function () {
         document.getElementById("memberPosition").value = member.position;
         document.getElementById("memberStatus").value = member.status;
 
-        document.getElementById("memberModalTitle").textContent = "Edit Member";
-        document.getElementById("saveMemberBtn").textContent = "Update Member";
+        document.getElementById("memberModalTitle").textContent =
+            "Edit Member";
+
+        document.getElementById("saveMemberBtn").textContent =
+            "Update Member";
 
         memberModal.show();
+
     }
 
     // =========================================
@@ -572,6 +708,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "Member: " + member.name;
 
         deleteMemberModal.show();
+
     }
 
     // =========================================
@@ -592,6 +729,7 @@ document.addEventListener("DOMContentLoaded", function () {
         renderMembers();
 
         memberToDelete = null;
+
         deleteMemberModal.hide();
 
         alert("Member deleted successfully!");
@@ -610,11 +748,17 @@ document.addEventListener("DOMContentLoaded", function () {
     // MODAL RESET EVENTS
     // =========================================
 
-    memberModalElement.addEventListener("hidden.bs.modal", resetMemberForm);
+    memberModalElement.addEventListener(
+        "hidden.bs.modal",
+        resetMemberForm
+    );
 
-    deleteMemberModalElement.addEventListener("hidden.bs.modal", function () {
-        memberToDelete = null;
-    });
+    deleteMemberModalElement.addEventListener(
+        "hidden.bs.modal",
+        function () {
+            memberToDelete = null;
+        }
+    );
 
     // =========================================
     // INITIALIZE
