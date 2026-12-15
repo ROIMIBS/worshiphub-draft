@@ -128,7 +128,7 @@
             key: "G",
             tempo: "90",
             lyrics: "Demo lyrics placeholder. Add the lyrics you are authorized to use.",
-            chordContent: "",
+            chordContent: " ",
             link: ""
         },
         {

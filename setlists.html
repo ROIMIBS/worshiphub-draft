@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -40,7 +39,7 @@
                 <span>Dashboard</span>
             </a>
 
-            <a href="schedules.html" class="sidebar-link">
+            <a href="schedules.html" class="sidebar-link admin-only d-none">
                 <i class="bi bi-calendar-event"></i>
                 <span>Schedules</span>
             </a>
@@ -55,17 +54,17 @@
                 <span>Notifications</span>
             </a>
 
-            <a href="members-teams.html" class="sidebar-link">
+            <a href="members-teams.html" class="sidebar-link admin-only d-none">
                 <i class="bi bi-people"></i>
-                <span>Members & Teams</span>
+                <span>Members &amp; Teams</span>
             </a>
 
-            <a href="setlists.html" class="sidebar-link active">
-                <i class="bi bi-list-ol"></i>
+            <a href="setlists.html" class="sidebar-link admin-only d-none active">
+                <i class="bi bi-list-check"></i>
                 <span>Setlists</span>
             </a>
 
-            <a href="manage-assignments.html" class="sidebar-link">
+            <a href="manage-assignments.html" class="sidebar-link admin-only d-none">
                 <i class="bi bi-person-check"></i>
                 <span>Assignments</span>
             </a>
@@ -75,17 +74,19 @@
         <!-- ACCOUNT -->
         <div class="sidebar-bottom">
 
-            <div class="sidebar-label">ACCOUNT</div>
+            <p class="sidebar-label">ACCOUNT</p>
 
             <a href="my-profile.html" class="sidebar-link">
                 <i class="bi bi-person-circle"></i>
                 <span>My Profile</span>
             </a>
 
-            <a href="#" class="sidebar-link" id="logoutBtn">
+            <button type="button"
+                    class="sidebar-link border-0 bg-transparent w-100 text-start"
+                    id="logoutBtn">
                 <i class="bi bi-box-arrow-right"></i>
                 <span>Logout</span>
-            </a>
+            </button>
 
         </div>
 
@@ -98,17 +99,21 @@
         <header class="dashboard-topbar">
 
             <div>
-                <h5 class="mb-0 fw-bold" id="pageTopTitle">Setlists</h5>
+                <h5 class="mb-1" id="pageTopTitle">Setlists</h5>
                 <small class="text-muted" id="pageTopSubtitle">
                     Manage worship service song arrangements
                 </small>
             </div>
 
-            <div class="d-flex align-items-center gap-3">
+            <div class="admin-user-info">
 
-                <div class="admin-user-info text-end">
-                    <div class="fw-semibold" id="userName">Admin</div>
-                    <small class="text-muted" id="userRole">Administrator</small>
+                <div class="text-end">
+                    <strong class="d-block" id="userName">Loading...</strong>
+                    <small class="text-muted" id="userRole">User</small>
+                </div>
+
+                <div class="admin-avatar">
+                    <i class="bi bi-person"></i>
                 </div>
 
             </div>
@@ -118,17 +123,17 @@
         <!-- PAGE CONTENT -->
         <main class="dashboard-content">
 
-            <!-- PAGE HEADING -->
-            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3 mb-4">
+            <!-- PAGE HEADER -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 
                 <div>
-                    <h4 class="fw-bold mb-1">Worship Setlists</h4>
+                    <h2 class="mb-1">Worship Setlists</h2>
                     <p class="text-muted mb-0">
                         Prepare and organize songs for worship services.
                     </p>
                 </div>
 
-                <button class="btn btn-brand" id="addSetlistBtn">
+                <button type="button" class="btn btn-brand px-4" id="addSetlistBtn">
                     <i class="bi bi-plus-lg me-2"></i>
                     Create Setlist
                 </button>
@@ -142,10 +147,13 @@
                     <div class="dashboard-stat-card">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <p class="text-muted mb-1">Total Setlists</p>
-                                <h3 class="fw-bold mb-0" id="totalSetlists">0</h3>
+                                <p>Total Setlists</p>
+                                <h3 id="totalSetlists">0</h3>
+                                <small class="text-muted">All setlists</small>
                             </div>
-                            <i class="bi bi-list-ol fs-2 text-primary"></i>
+                            <div class="stat-icon teal">
+                                <i class="bi bi-list-check"></i>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -154,10 +162,13 @@
                     <div class="dashboard-stat-card">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <p class="text-muted mb-1">Upcoming Setlists</p>
-                                <h3 class="fw-bold mb-0" id="upcomingSetlists">0</h3>
+                                <p>Upcoming Setlists</p>
+                                <h3 id="upcomingSetlists">0</h3>
+                                <small class="text-muted">Future services</small>
                             </div>
-                            <i class="bi bi-calendar-check fs-2 text-success"></i>
+                            <div class="stat-icon green">
+                                <i class="bi bi-calendar-check"></i>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -166,53 +177,15 @@
                     <div class="dashboard-stat-card">
                         <div class="d-flex justify-content-between align-items-center">
                             <div>
-                                <p class="text-muted mb-1">Songs Arranged</p>
-                                <h3 class="fw-bold mb-0" id="totalSetlistSongs">0</h3>
+                                <p>Songs Arranged</p>
+                                <h3 id="totalSetlistSongs">0</h3>
+                                <small class="text-muted">Across all setlists</small>
                             </div>
-                            <i class="bi bi-music-note-beamed fs-2 text-warning"></i>
+                            <div class="stat-icon orange">
+                                <i class="bi bi-music-note-beamed"></i>
+                            </div>
                         </div>
                     </div>
-                </div>
-
-            </div>
-
-            <!-- SEARCH AND FILTER -->
-            <div class="dashboard-panel mb-4">
-
-                <div class="row g-3">
-
-                    <div class="col-md-7">
-                        <label for="setlistSearch" class="form-label fw-semibold">
-                            Search Setlists
-                        </label>
-
-                        <div class="input-group">
-                            <span class="input-group-text bg-white">
-                                <i class="bi bi-search"></i>
-                            </span>
-
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="setlistSearch"
-                                placeholder="Search by setlist or service name..."
-                            >
-                        </div>
-                    </div>
-
-                    <div class="col-md-5">
-                        <label for="setlistStatusFilter" class="form-label fw-semibold">
-                            Filter by Status
-                        </label>
-
-                        <select class="form-select" id="setlistStatusFilter">
-                            <option value="all">All Statuses</option>
-                            <option value="Upcoming">Upcoming</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Draft">Draft</option>
-                        </select>
-                    </div>
-
                 </div>
 
             </div>
@@ -220,13 +193,37 @@
             <!-- SETLIST TABLE -->
             <div class="dashboard-panel">
 
-                <div class="d-flex justify-content-between align-items-center mb-3">
+                <div class="panel-heading">
                     <div>
-                        <h5 class="fw-bold mb-1">Setlist Records</h5>
-                        <small class="text-muted">
-                            Your worship service song arrangements
-                        </small>
+                        <h5>Setlist Records</h5>
+                        <p>Your worship service song arrangements.</p>
                     </div>
+                </div>
+
+                <!-- SEARCH AND FILTER (shared .filter-bar) -->
+                <div class="filter-bar">
+
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-search"></i>
+                        </span>
+
+                        <input
+                            type="search"
+                            class="form-control"
+                            id="setlistSearch"
+                            placeholder="Search by setlist or service name...">
+                    </div>
+
+                    <select class="form-select"
+                            id="setlistStatusFilter"
+                            aria-label="Filter by status">
+                        <option value="all">All Statuses</option>
+                        <option value="Upcoming">Upcoming</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Draft">Draft</option>
+                    </select>
+
                 </div>
 
                 <div class="table-responsive">

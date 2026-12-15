@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -58,6 +59,7 @@
 
             <div>
                 <h5 class="mb-1" id="pageTopTitle">Notifications</h5>
+
                 <small class="text-muted" id="workspaceLabel">
                     WorshipHub Workspace
                 </small>
@@ -86,6 +88,7 @@
 
                 <div>
                     <h2 class="mb-1">Notifications</h2>
+
                     <p class="text-muted mb-0" id="pageDescription">
                         Stay updated with your worship activities and announcements.
                     </p>
@@ -94,8 +97,10 @@
                 <button type="button"
                         class="btn btn-outline-primary"
                         id="markAllReadBtn">
+
                     <i class="bi bi-check2-all me-1"></i>
                     Mark All as Read
+
                 </button>
 
             </div>
@@ -115,8 +120,9 @@
 
                         <div>
                             <h5>Create Announcement</h5>
+
                             <p>
-                                Send announcements to active worship team members.
+                                Share reminders, important updates, and announcements with worship team members.
                             </p>
                         </div>
 
@@ -127,6 +133,7 @@
                 <form id="announcementForm">
 
                     <div class="mb-3">
+
                         <label for="announcementTitle" class="form-label fw-semibold">
                             Announcement Title
                         </label>
@@ -137,9 +144,11 @@
                                maxlength="100"
                                placeholder="Enter announcement title"
                                required>
+
                     </div>
 
                     <div class="mb-3">
+
                         <label for="announcementMessage" class="form-label fw-semibold">
                             Message
                         </label>
@@ -150,9 +159,11 @@
                                   maxlength="1000"
                                   placeholder="Write your announcement..."
                                   required></textarea>
+
                     </div>
 
                     <div class="mb-3">
+
                         <label for="announcementRecipient" class="form-label fw-semibold">
                             Recipients
                         </label>
@@ -160,26 +171,38 @@
                         <select class="form-select"
                                 id="announcementRecipient"
                                 required>
+
                             <option value="all">All Active Members</option>
                             <option value="Musician">Musicians Only</option>
                             <option value="Singer">Singers Only</option>
                             <option value="individual">Individual Member</option>
+
                         </select>
+
                     </div>
 
-                    <div class="mb-3" id="individualRecipientGroup" hidden>
+                    <div class="mb-3"
+                         id="individualRecipientGroup"
+                         hidden>
+
                         <label for="individualRecipient" class="form-label fw-semibold">
                             Select Member
                         </label>
 
-                        <select class="form-select" id="individualRecipient">
+                        <select class="form-select"
+                                id="individualRecipient">
+
                             <option value="">Select a member</option>
+
                         </select>
+
                     </div>
 
                     <button type="submit" class="btn btn-primary">
+
                         <i class="bi bi-send me-1"></i>
                         Send Announcement
+
                     </button>
 
                 </form>
@@ -190,8 +213,11 @@
             <div class="row g-3 mb-4">
 
                 <div class="col-md-6">
+
                     <div class="dashboard-stat-card">
+
                         <div class="d-flex justify-content-between align-items-center">
+
                             <div>
                                 <p>Total Notifications</p>
                                 <h3 id="totalNotifications">0</h3>
@@ -201,13 +227,19 @@
                             <div class="stat-icon teal">
                                 <i class="bi bi-bell"></i>
                             </div>
+
                         </div>
+
                     </div>
+
                 </div>
 
                 <div class="col-md-6">
+
                     <div class="dashboard-stat-card">
+
                         <div class="d-flex justify-content-between align-items-center">
+
                             <div>
                                 <p>Unread Notifications</p>
                                 <h3 id="unreadNotifications">0</h3>
@@ -217,8 +249,11 @@
                             <div class="stat-icon orange">
                                 <i class="bi bi-bell-fill"></i>
                             </div>
+
                         </div>
+
                     </div>
+
                 </div>
 
             </div>
@@ -227,23 +262,28 @@
             <div class="dashboard-panel">
 
                 <div class="panel-heading">
+
                     <div>
                         <h5>All Notifications</h5>
+
                         <p>
-                            View and manage your announcements and activity updates.
+                            View your announcements and activity updates.
                         </p>
                     </div>
+
                 </div>
 
                 <!-- SEARCH AND FILTER -->
-                <div class="row g-3 mb-4">
+                <div class="row g-3 mb-4 align-items-end">
 
-                    <div class="col-md-8">
+                    <div class="col-md-6">
+
                         <label for="notificationSearch" class="form-label fw-semibold">
                             Search Notifications
                         </label>
 
                         <div class="input-group">
+
                             <span class="input-group-text bg-white">
                                 <i class="bi bi-search"></i>
                             </span>
@@ -252,36 +292,46 @@
                                    class="form-control"
                                    id="notificationSearch"
                                    placeholder="Search notification title or message...">
+
                         </div>
+
                     </div>
 
-                    <div class="col-md-4">
+                    <div class="col-md-3">
+
                         <label for="notificationFilter" class="form-label fw-semibold">
                             Filter Notifications
                         </label>
 
                         <select class="form-select" id="notificationFilter">
+
                             <option value="all">All Notifications</option>
                             <option value="unread">Unread Only</option>
                             <option value="read">Read Only</option>
+
                         </select>
+
                     </div>
 
                 </div>
 
                 <!-- NOTIFICATION LIST HEADING -->
                 <div class="d-flex justify-content-between align-items-center mb-3">
+
                     <h6 class="fw-bold mb-0">Recent Notifications</h6>
 
                     <span class="small text-muted" id="notificationCount">
                         0 notifications
                     </span>
+
                 </div>
 
                 <!-- NOTIFICATION ITEMS -->
                 <div id="notificationsContainer"
                      class="d-flex flex-column gap-3">
+
                     <!-- Notifications generated by notifications.js -->
+
                 </div>
 
             </div>
@@ -306,4 +356,3 @@
 
 </body>
 </html>
-```

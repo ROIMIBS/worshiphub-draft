@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -57,7 +56,7 @@
 
             <a href="members-teams.html" class="sidebar-link admin-only d-none">
                 <i class="bi bi-people"></i>
-                <span>Members & Teams</span>
+                <span>Members &amp; Teams</span>
             </a>
 
             <a href="setlists.html" class="sidebar-link admin-only d-none">
@@ -202,30 +201,28 @@
                     </div>
                 </div>
 
-                <!-- SEARCH AND FILTER -->
-                <div class="row g-3 mb-4">
+                <!-- SEARCH AND FILTER (shared .filter-bar) -->
+                <div class="filter-bar">
 
-                    <div class="col-md-8">
-                        <div class="input-group">
-                            <span class="input-group-text bg-white">
-                                <i class="bi bi-search"></i>
-                            </span>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-search"></i>
+                        </span>
 
-                            <input type="search"
-                                   class="form-control"
-                                   id="scheduleSearch"
-                                   placeholder="Search schedules...">
-                        </div>
+                        <input type="search"
+                               class="form-control"
+                               id="scheduleSearch"
+                               placeholder="Search schedules...">
                     </div>
 
-                    <div class="col-md-4">
-                        <select class="form-select" id="scheduleFilter">
-                            <option value="all">All Status</option>
-                            <option value="Upcoming">Upcoming</option>
-                            <option value="Completed">Completed</option>
-                            <option value="Planning">Planning</option>
-                        </select>
-                    </div>
+                    <select class="form-select"
+                            id="scheduleFilter"
+                            aria-label="Filter by status">
+                        <option value="all">All Status</option>
+                        <option value="Upcoming">Upcoming</option>
+                        <option value="Completed">Completed</option>
+                        <option value="Planning">Planning</option>
+                    </select>
 
                 </div>
 

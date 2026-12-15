@@ -1,6 +1,6 @@
 
 /* =========================================
-   WORSHIPHUB - NOTIFICATIONS
+   WORSHIPHUB - ANNOUNCEMENTS & NOTIFICATIONS
    Admin, Musician & Singer
    Demo Mode - LocalStorage
    Member ID-Based Notifications
@@ -56,9 +56,7 @@
     function getStorage(key, fallback) {
         try {
             const data = JSON.parse(localStorage.getItem(key));
-
             return data === null ? fallback : data;
-
         } catch (error) {
             console.error("Storage error:", key, error);
             return fallback;
@@ -69,21 +67,15 @@
         try {
             localStorage.setItem(key, JSON.stringify(data));
             return true;
-
         } catch (error) {
             console.error("Unable to save:", key, error);
-
-            alert(
-                "Unable to save data. Please check your browser storage."
-            );
-
+            alert("Unable to save data. Please check your browser storage.");
             return false;
         }
     }
 
     function getAllNotifications() {
         const data = getStorage(NOTIFICATIONS_KEY, []);
-
         return Array.isArray(data) ? data : [];
     }
 
@@ -93,19 +85,16 @@
 
     function getMembers() {
         const data = getStorage(MEMBERS_KEY, []);
-
         return Array.isArray(data) ? data : [];
     }
 
     function getAssignments() {
         const data = getStorage(ASSIGNMENTS_KEY, []);
-
         return Array.isArray(data) ? data : [];
     }
 
     function getSchedules() {
         const data = getStorage("worshiphub_schedules", []);
-
         return Array.isArray(data) ? data : [];
     }
 
@@ -147,7 +136,8 @@
     }
 
     function getCurrentTrackingKey() {
-        const identity = getCurrentMemberId() ||
+        const identity =
+            getCurrentMemberId() ||
             getCurrentEmail() ||
             currentUser?.role ||
             "unknown-user";
@@ -159,32 +149,11 @@
     // MEMBER MATCHING
     // =========================================
 
-    function isCurrentUserMember(member) {
-        if (!member || !currentUser) return false;
-
-        const currentMemberId = getCurrentMemberId();
-        const memberId = member.id
-            ? String(member.id)
-            : "";
-
-        if (currentMemberId && memberId) {
-            return currentMemberId === memberId;
-        }
-
-        const memberEmail = normalizeEmail(member.email);
-        const currentEmail = getCurrentEmail();
-
-        return Boolean(
-            currentEmail &&
-            memberEmail &&
-            currentEmail === memberEmail
-        );
-    }
-
     function isCurrentUserAssignment(assignment) {
         if (!assignment || !currentUser) return false;
 
         const currentMemberId = getCurrentMemberId();
+
         const assignmentMemberId = assignment.memberId
             ? String(assignment.memberId)
             : "";
@@ -207,11 +176,12 @@
     }
 
     // =========================================
-    // SIDEBAR NAVIGATION
+    // ROLE-BASED PAGE CONFIGURATION
     // =========================================
 
     function configureSidebar() {
         const sidebarNav = document.getElementById("sidebarNav");
+
         const sidebarMenuLabel =
             document.getElementById("sidebarMenuLabel");
 
@@ -224,7 +194,7 @@
                     ["admin-dashboard.html", "bi-grid", "Dashboard"],
                     ["schedules.html", "bi-calendar-event", "Schedules"],
                     ["song-library.html", "bi-music-note-list", "Song Library"],
-                    ["notifications.html", "bi-bell", "Notifications"],
+                    ["notifications.html", "bi-megaphone", "Announcements"],
                     ["members-teams.html", "bi-people", "Members & Teams"],
                     ["setlists.html", "bi-list-check", "Setlists"],
                     ["manage-assignments.html", "bi-person-check", "Assignments"]
@@ -268,17 +238,13 @@
             const icon = link[1];
             const label = link[2];
 
-            const isActive =
-                href.toLowerCase() === currentPage;
+            const isActive = href.toLowerCase() === currentPage;
 
             return `
-                <a
-                    href="${href}"
-                    class="sidebar-link ${isActive ? "active" : ""}">
-
+                <a href="${href}"
+                   class="sidebar-link ${isActive ? "active" : ""}">
                     <i class="bi ${icon}"></i>
                     <span>${label}</span>
-
                 </a>
             `;
         }).join("");
@@ -301,6 +267,16 @@
         const pageDescription =
             document.getElementById("pageDescription");
 
+        const pageTopTitle =
+            document.getElementById("pageTopTitle");
+
+        const pageHeading =
+            document.querySelector(".dashboard-content h2");
+
+        const pageTitle = isAdmin
+            ? "Announcements"
+            : "Notifications";
+
         if (userName) {
             userName.textContent =
                 currentUser.name || "WorshipHub User";
@@ -318,9 +294,21 @@
                     : "Musician Workspace";
         }
 
+        if (pageTopTitle) {
+            pageTopTitle.textContent = pageTitle;
+        }
+
+        if (pageHeading) {
+            pageHeading.textContent = pageTitle;
+        }
+
+        if (document.title) {
+            document.title = pageTitle + " | WorshipHub";
+        }
+
         if (pageDescription) {
             pageDescription.textContent = isAdmin
-                ? "Manage announcements and review notifications."
+                ? "Create and manage announcements for worship team members."
                 : "Stay updated with your worship assignments and activities.";
         }
 
@@ -443,16 +431,12 @@
 
         const newNotifications = recipients.map(member => ({
             id: createId(),
-
             recipientMemberId: String(member.id),
             recipientEmail: normalizeEmail(member.email),
-
             type: "announcement",
             title: title,
             message: message,
-
             sender: currentUser.email || "Administrator",
-
             read: false,
             createdAt: createdAt
         }));
@@ -593,15 +577,11 @@
             if (!previousSignature) {
                 allNotifications.push({
                     id: createId(),
-
                     recipientMemberId: currentMemberId,
                     recipientEmail: currentEmail,
-
                     assignmentId: assignmentId,
-
                     type: "new",
                     title: "New Assignment Received",
-
                     message:
                         "You have been assigned to " +
                         activity +
@@ -610,7 +590,6 @@
                         ". Your assigned part is " +
                         (assignment.musicalPart || "Not specified") +
                         ".",
-
                     read: false,
                     createdAt: new Date().toISOString()
                 });
@@ -620,20 +599,15 @@
             } else if (previousSignature !== signature) {
                 allNotifications.push({
                     id: createId(),
-
                     recipientMemberId: currentMemberId,
                     recipientEmail: currentEmail,
-
                     assignmentId: assignmentId,
-
                     type: "updated",
                     title: "Assignment Updated",
-
                     message:
                         "Your assignment for " +
                         activity +
                         " has been updated. Please review your assigned songs and part.",
-
                     read: false,
                     createdAt: new Date().toISOString()
                 });
@@ -739,14 +713,6 @@
         const unread =
             document.getElementById("unreadNotifications");
 
-        /*
-         * ADMIN:
-         * Count all notifications across WorshipHub.
-         *
-         * MUSICIAN / SINGER:
-         * Count only their own notifications.
-         */
-
         const statisticsNotifications =
             currentUser && currentUser.role === "admin"
                 ? getAllNotifications()
@@ -840,7 +806,6 @@
             notificationsContainer.innerHTML = `
                 <div class="card border-0 shadow-sm">
                     <div class="card-body text-center py-5">
-
                         <i class="bi bi-bell-slash fs-1 text-muted"></i>
 
                         <h5 class="fw-bold mt-3">
@@ -850,7 +815,6 @@
                         <p class="text-muted mb-0">
                             You currently have no notifications matching this filter.
                         </p>
-
                     </div>
                 </div>
             `;
@@ -883,19 +847,14 @@
                 return `
                     <div class="card border-0 shadow-sm ${unreadClass}">
                         <div class="card-body p-4">
-
                             <div class="d-flex gap-3">
-
                                 <div class="${iconColor} fs-3">
                                     <i class="bi ${icon}"></i>
                                 </div>
 
                                 <div class="flex-grow-1">
-
                                     <div class="d-flex flex-column flex-md-row justify-content-between gap-2">
-
                                         <div>
-
                                             <h6 class="fw-bold mb-1">
                                                 ${escapeHTML(notification.title)}
                                             </h6>
@@ -912,11 +871,9 @@
                                                     )
                                                 )}
                                             </span>
-
                                         </div>
 
                                         <div class="d-flex flex-column align-items-md-end gap-2">
-
                                             ${readLabel}
 
                                             ${notification.read ? "" : `
@@ -924,20 +881,13 @@
                                                     type="button"
                                                     class="btn btn-sm btn-outline-primary mark-read-btn"
                                                     data-notification-id="${escapeHTML(notification.id)}">
-
                                                     Mark as Read
-
                                                 </button>
                                             `}
-
                                         </div>
-
                                     </div>
-
                                 </div>
-
                             </div>
-
                         </div>
                     </div>
                 `;
@@ -1040,8 +990,7 @@
             }
 
             if (!["admin", "musician", "singer"].includes(currentUser.role)) {
-                alert("You are not authorized to access Notifications.");
-
+                alert("You are not authorized to access this page.");
                 window.location.replace("index.html");
                 return;
             }
@@ -1055,7 +1004,6 @@
                 console.error(
                     "Required notification HTML elements are missing."
                 );
-
                 return;
             }
 

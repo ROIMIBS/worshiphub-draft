@@ -47,6 +47,7 @@
             <a href="notifications.html" class="sidebar-link">
                 <i class="bi bi-bell"></i>
                 <span>Notifications</span>
+            </a>
 
             <a href="members-teams.html" class="sidebar-link active">
                 <i class="bi bi-people"></i>
@@ -62,7 +63,6 @@
                 <i class="bi bi-person-check"></i>
                 <span>Assignments</span>
             </a>
-
 
         </nav>
 
@@ -188,36 +188,31 @@
                     </div>
                 </div>
 
-                <div class="row g-3 mb-4">
+                <!-- SEARCH AND FILTERS (shared .filter-bar) -->
+                <div class="filter-bar">
 
-                    <div class="col-md-6">
-                        <div class="input-group">
-                            <span class="input-group-text bg-white">
-                                <i class="bi bi-search"></i>
-                            </span>
+                    <div class="input-group">
+                        <span class="input-group-text">
+                            <i class="bi bi-search"></i>
+                        </span>
 
-                            <input type="search"
-                                   class="form-control"
-                                   id="memberSearch"
-                                   placeholder="Search by member name...">
-                        </div>
+                        <input type="search"
+                               class="form-control"
+                               id="memberSearch"
+                               placeholder="Search by member name...">
                     </div>
 
-                    <div class="col-md-3">
-                        <select class="form-select" id="teamFilter" aria-label="Filter by team">
-                            <option value="">All Teams</option>
-                            <option value="Musician">Musician</option>
-                            <option value="Singer">Singer</option>
-                        </select>
-                    </div>
+                    <select class="form-select" id="teamFilter" aria-label="Filter by team">
+                        <option value="">All Teams</option>
+                        <option value="Musician">Musician</option>
+                        <option value="Singer">Singer</option>
+                    </select>
 
-                    <div class="col-md-3">
-                        <select class="form-select" id="statusFilter" aria-label="Filter by status">
-                            <option value="">All Statuses</option>
-                            <option value="Active">Active</option>
-                            <option value="Inactive">Inactive</option>
-                        </select>
-                    </div>
+                    <select class="form-select" id="statusFilter" aria-label="Filter by status">
+                        <option value="">All Statuses</option>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
 
                 </div>
 
@@ -231,7 +226,7 @@
                                 <th>Team</th>
                                 <th>Position</th>
                                 <th>Status</th>
-                                <th class="text-end">Actions</th>
+                                <th>Actions</th>
                             </tr>
                         </thead>
 
@@ -421,3 +416,4 @@
 <script src="js/members-teams.js"></script>
 
 </body>
+</html>

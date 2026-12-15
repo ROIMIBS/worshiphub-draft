@@ -468,8 +468,42 @@ document.addEventListener("DOMContentLoaded", function () {
         }
 
         saveSetlists();
-        renderSetlists();
-        setlistModal.hide();
+
+// Keep existing assignments connected to the updated setlist.
+let assignments = [];
+
+try {
+    assignments = JSON.parse(
+        localStorage.getItem("worshiphub_assignments") || "[]"
+    );
+
+    if (!Array.isArray(assignments)) {
+        assignments = [];
+    }
+} catch (error) {
+    console.error("Unable to load assignments for setlist sync:", error);
+    assignments = [];
+}
+
+assignments = assignments.map(assignment => {
+    if (String(assignment.setlistId) === String(setlistData.id)) {
+        return {
+            ...assignment,
+            setlistName: setlistData.name,
+            songIds: [...setlistData.songIds]
+        };
+    }
+
+    return assignment;
+});
+
+localStorage.setItem(
+    "worshiphub_assignments",
+    JSON.stringify(assignments)
+);
+
+renderSetlists();
+setlistModal.hide();
 
     });
 

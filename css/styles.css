@@ -1,4 +1,3 @@
-
 /* =========================================
    WORSHIPHUB - GLOBAL STYLES
    ========================================= */
@@ -21,6 +20,16 @@
 
 html {
     min-height: 100%;
+    /* Hide the page scrollbar (scrolling still works) */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
 }
 
 body {
@@ -813,13 +822,73 @@ body {
 }
 
 /* =========================================
-   SCHEDULES MANAGEMENT
+   SHARED FILTER BAR
+   Used by: Schedules, Song Library, Setlists, Members & Teams, Manage Assignments
+   Markup: .filter-bar > .input-group + select.form-select
    ========================================= */
 
-#scheduleSearch,
-#scheduleFilter {
-    font-size: 13px;
+.filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 16px;
+    margin-bottom: 24px;
 }
+
+.filter-bar .input-group {
+    flex: 1 1 320px;
+    min-width: 0;
+    width: auto;
+    flex-wrap: nowrap;
+}
+
+.filter-bar .form-select {
+    flex: 0 0 220px;
+    width: 220px;
+    max-width: 100%;
+}
+
+.filter-bar .input-group-text,
+.filter-bar .form-control,
+.filter-bar .form-select {
+    min-height: 58px;
+    font-size: 14px;
+    color: var(--wh-text);
+    background-color: #ffffff;
+    border: 1px solid var(--wh-border);
+    box-shadow: none;
+}
+
+.filter-bar .input-group-text {
+    min-width: 56px;
+    justify-content: center;
+    font-size: 18px;
+    border-right: 0;
+    border-radius: 12px 0 0 12px;
+}
+
+.filter-bar .input-group .form-control {
+    border-left: 0;
+    border-radius: 0 12px 12px 0;
+}
+
+.filter-bar .form-select {
+    border-radius: 12px;
+}
+
+.filter-bar .form-control:focus,
+.filter-bar .form-select:focus {
+    border-color: var(--wh-teal);
+    box-shadow: 0 0 0 3px rgba(0, 85, 86, 0.10);
+}
+
+.filter-bar .input-group:focus-within .input-group-text {
+    border-color: var(--wh-teal);
+}
+
+/* =========================================
+   SCHEDULES MANAGEMENT
+   ========================================= */
 
 #scheduleForm .form-label {
     font-size: 13px;
@@ -852,21 +921,6 @@ body {
 /* =========================================
    MEMBERS & TEAMS MODULE
    ========================================= */
-
-#memberSearch,
-#teamFilter,
-#statusFilter {
-    min-height: 45px;
-    font-size: 13px;
-    border-color: var(--wh-border);
-}
-
-#memberSearch:focus,
-#teamFilter:focus,
-#statusFilter:focus {
-    border-color: var(--wh-teal);
-    box-shadow: 0 0 0 3px rgba(0, 85, 86, 0.10);
-}
 
 #membersTableBody td {
     vertical-align: middle;
@@ -917,23 +971,6 @@ body {
 /* =========================================
    ASSIGNMENTS MODULE
    ========================================= */
-
-#assignmentSearch,
-#assignmentStatusFilter {
-    min-height: 42px;
-    font-size: 13px;
-    border-color: var(--wh-border);
-}
-
-#assignmentSearch {
-    width: 220px;
-    max-width: 100%;
-}
-
-#assignmentStatusFilter {
-    width: 160px;
-    max-width: 100%;
-}
 
 #assignmentsContainer {
     width: 100%;
@@ -1327,13 +1364,15 @@ body {
         white-space: nowrap;
     }
 
-    /* Assignment Mobile Layout */
+    /* Filter bar on mobile: stack */
 
-    #assignmentSearch,
-    #assignmentStatusFilter {
+    .filter-bar .input-group,
+    .filter-bar .form-select {
+        flex: 1 1 100%;
         width: 100%;
-        max-width: 100%;
     }
+
+    /* Assignment Mobile Layout */
 
     #assignmentsContainer .card {
         margin-bottom: 12px;
