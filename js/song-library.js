@@ -4,6 +4,7 @@
    Admin, Musician and Singer
    Full-Screen Solo Song Viewer
    Separate Lyrics and Chord Content
+   Musician Automatic Chord Transposition
 ========================================= */
 
 (function () {
@@ -11,12 +12,26 @@
 
     const STORAGE_KEY = "worshiphub_songs";
 
+    const SHARP_NOTES = [
+        "C", "C#", "D", "D#", "E", "F",
+        "F#", "G", "G#", "A", "A#", "B"
+    ];
+
+    const FLAT_NOTES = [
+        "C", "Db", "D", "Eb", "E", "F",
+        "Gb", "G", "Ab", "A", "Bb", "B"
+    ];
+
+    const FLAT_KEYS = ["F", "Bb", "Eb", "Ab", "Db", "Gb"];
+
     let currentUser = null;
     let isAdmin = false;
     let isSinger = false;
     let isMusician = false;
+
     let songToDelete = null;
     let soloSongFontSize = 1.15;
+    let currentViewedSong = null;
 
     // =========================================
     // HTML ELEMENTS
@@ -62,6 +77,9 @@
     const decreaseSongFont = document.getElementById("decreaseSongFont");
     const increaseSongFont = document.getElementById("increaseSongFont");
 
+    let transposeSelector = null;
+    let displayKeyElement = null;
+
     // =========================================
     // BOOTSTRAP MODALS
     // =========================================
@@ -102,6 +120,220 @@
 
     function generateSongId() {
         return "song-" + Date.now() + "-" + Math.floor(Math.random() * 10000);
+    }
+
+    // =========================================
+    // CHORD TRANSPOSITION ENGINE
+    // =========================================
+
+    function getNoteIndex(note) {
+        const normalized = String(note || "").trim();
+
+        const noteMap = {
+            "C": 0,
+            "B#": 0,
+            "C#": 1,
+            "Db": 1,
+            "D": 2,
+            "D#": 3,
+            "Eb": 3,
+            "E": 4,
+            "Fb": 4,
+            "E#": 5,
+            "F": 5,
+            "F#": 6,
+            "Gb": 6,
+            "G": 7,
+            "G#": 8,
+            "Ab": 8,
+            "A": 9,
+            "A#": 10,
+            "Bb": 10,
+            "B": 11,
+            "Cb": 11
+        };
+
+        return Object.prototype.hasOwnProperty.call(noteMap, normalized)
+            ? noteMap[normalized]
+            : -1;
+    }
+
+    function getNoteName(index, targetKey) {
+        const normalizedIndex = ((index % 12) + 12) % 12;
+        const useFlats = FLAT_KEYS.includes(targetKey);
+
+        return useFlats
+            ? FLAT_NOTES[normalizedIndex]
+            : SHARP_NOTES[normalizedIndex];
+    }
+
+    function transposeChordText(content, originalKey, targetKey) {
+        const originalIndex = getNoteIndex(originalKey);
+        const targetIndex = getNoteIndex(targetKey);
+
+        if (originalIndex < 0 || targetIndex < 0) {
+            return content;
+        }
+
+        const semitoneDifference =
+            (targetIndex - originalIndex + 12) % 12;
+
+        if (semitoneDifference === 0) {
+            return content;
+        }
+
+        const chordPattern =
+            /(^|[^A-Za-z0-9])([A-G](?:#|b)?)(maj7|maj9|maj|min7|min9|min|m7b5|m7|m9|m|dim7|dim|aug|sus2|sus4|sus|add9|7sus4|7|9|11|13|6|5)?(\/([A-G](?:#|b)?))?(?=$|[^A-Za-z0-9])/g;
+
+        return String(content).replace(
+            chordPattern,
+            function (match, prefix, root, quality, slashPart, bass) {
+                const rootIndex = getNoteIndex(root);
+
+                if (rootIndex < 0) return match;
+
+                const transposedRoot = getNoteName(
+                    rootIndex + semitoneDifference,
+                    targetKey
+                );
+
+                let transposedBass = "";
+
+                if (bass) {
+                    const bassIndex = getNoteIndex(bass);
+
+                    if (bassIndex >= 0) {
+                        transposedBass =
+                            "/" + getNoteName(
+                                bassIndex + semitoneDifference,
+                                targetKey
+                            );
+                    }
+                }
+
+                return prefix +
+                    transposedRoot +
+                    (quality || "") +
+                    transposedBass;
+            }
+        );
+    }
+
+    // =========================================
+    // TRANSPOSITION VIEWER CONTROLS
+    // =========================================
+
+    function createTranspositionControls() {
+        if (!isMusician || transposeSelector) return;
+
+        const soloSongBody = soloSongContent.closest(".solo-song-body");
+
+        if (!soloSongBody) return;
+
+        const controls = document.createElement("div");
+
+        controls.id = "songLibraryTransposeControls";
+        controls.className = "container-fluid px-3 py-3 border-bottom bg-light";
+
+        controls.innerHTML = `
+            <div class="row g-2 align-items-end">
+
+                <div class="col-12 col-sm-5 col-md-4">
+                    <label for="songLibraryTransposeKey"
+                        class="form-label small fw-semibold mb-1">
+                        Change Song Key
+                    </label>
+
+                    <select class="form-select form-select-sm"
+                        id="songLibraryTransposeKey">
+                        <option value="C">C</option>
+                        <option value="C#">C# / Db</option>
+                        <option value="D">D</option>
+                        <option value="D#">D# / Eb</option>
+                        <option value="E">E</option>
+                        <option value="F">F</option>
+                        <option value="F#">F# / Gb</option>
+                        <option value="G">G</option>
+                        <option value="G#">G# / Ab</option>
+                        <option value="A">A</option>
+                        <option value="A#">A# / Bb</option>
+                        <option value="B">B</option>
+                    </select>
+                </div>
+
+                <div class="col-auto">
+                    <button type="button"
+                        class="btn btn-sm btn-outline-secondary"
+                        id="songLibraryResetKey">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>
+                        Original Key
+                    </button>
+                </div>
+
+                <div class="col-12">
+                    <small class="text-muted">
+                        Changing the key only changes the displayed chords.
+                        The original song arrangement remains unchanged.
+                    </small>
+                </div>
+
+            </div>
+        `;
+
+        soloSongBody.insertBefore(controls, soloSongBody.firstChild);
+
+        transposeSelector = document.getElementById(
+            "songLibraryTransposeKey"
+        );
+
+        displayKeyElement = document.createElement("span");
+        displayKeyElement.id = "songLibraryDisplayKey";
+        displayKeyElement.className = "d-block small text-muted mt-2";
+
+        controls.querySelector(".row").appendChild(displayKeyElement);
+
+        transposeSelector.addEventListener("change", renderTransposedSong);
+
+        document.getElementById("songLibraryResetKey").addEventListener(
+            "click",
+            function () {
+                if (!currentViewedSong) return;
+
+                transposeSelector.value = currentViewedSong.key || "C";
+                renderTransposedSong();
+            }
+        );
+    }
+
+    function renderTransposedSong() {
+        if (!currentViewedSong || !transposeSelector) return;
+
+        const originalKey = currentViewedSong.key || "";
+        const selectedKey = transposeSelector.value || originalKey;
+        const originalContent = currentViewedSong.chordContent || "";
+
+        if (displayKeyElement) {
+            displayKeyElement.textContent =
+                "Original key: " + (originalKey || "Not specified") +
+                " | Display key: " + (selectedKey || "Not specified");
+        }
+
+        if (!originalContent.trim()) {
+            soloSongContent.textContent =
+                "No chord content has been added for this song.";
+            return;
+        }
+
+        if (!originalKey || !selectedKey) {
+            soloSongContent.textContent = originalContent;
+            return;
+        }
+
+        soloSongContent.textContent = transposeChordText(
+            originalContent,
+            originalKey,
+            selectedKey
+        );
     }
 
     // =========================================
@@ -594,6 +826,8 @@
             return;
         }
 
+        currentViewedSong = song;
+
         const hasLyrics = Boolean(song.lyrics && song.lyrics.trim());
         const hasChords = Boolean(song.chordContent && song.chordContent.trim());
 
@@ -631,43 +865,50 @@
         soloSongContent.textContent = content;
 
         soloSongFontSize = 1.15;
-        
-        soloSongContent.style.fontSize = soloSongFontSize + "rem";
+        updateSongFontSize();
+
+        if (isMusician) {
+            createTranspositionControls();
+
+            if (transposeSelector) {
+                transposeSelector.value = song.key || "C";
+            }
+
+            renderTransposedSong();
+        }
 
         soloSongModal.show();
     }
 
-    
-// =========================================
-// FONT SIZE CONTROLS
-// =========================================
+    // =========================================
+    // FONT SIZE CONTROLS
+    // =========================================
 
-function updateSongFontSize() {
-    if (!soloSongContent) return;
+    function updateSongFontSize() {
+        if (!soloSongContent) return;
 
-    soloSongContent.style.fontSize = soloSongFontSize + "rem";
-}
+        soloSongContent.style.fontSize = soloSongFontSize + "rem";
+    }
 
-if (decreaseSongFont) {
-    decreaseSongFont.addEventListener("click", function (event) {
-        event.preventDefault();
+    if (decreaseSongFont) {
+        decreaseSongFont.addEventListener("click", function (event) {
+            event.preventDefault();
 
-        soloSongFontSize = Math.max(0.85, soloSongFontSize - 0.15);
+            soloSongFontSize = Math.max(0.85, soloSongFontSize - 0.15);
 
-        updateSongFontSize();
-    });
-}
+            updateSongFontSize();
+        });
+    }
 
-if (increaseSongFont) {
-    increaseSongFont.addEventListener("click", function (event) {
-        event.preventDefault();
+    if (increaseSongFont) {
+        increaseSongFont.addEventListener("click", function (event) {
+            event.preventDefault();
 
-        soloSongFontSize = Math.min(2.5, soloSongFontSize + 0.15);
+            soloSongFontSize = Math.min(2.5, soloSongFontSize + 0.15);
 
-        updateSongFontSize();
-    });
-}
-
+            updateSongFontSize();
+        });
+    }
 
     // =========================================
     // DELETE SONG
@@ -751,6 +992,10 @@ if (increaseSongFont) {
 
     songModalElement.addEventListener("hidden.bs.modal", resetSongForm);
 
+    soloSongModalElement.addEventListener("hidden.bs.modal", function () {
+        currentViewedSong = null;
+    });
+
     deleteSongModalElement.addEventListener("hidden.bs.modal", function () {
         songToDelete = null;
     });
@@ -785,6 +1030,10 @@ if (increaseSongFont) {
 
             configureRoleInterface();
             renderSongs();
+
+            if (isMusician) {
+                createTranspositionControls();
+            }
 
             console.log(
                 "WorshipHub Song Library loaded for:",

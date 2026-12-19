@@ -2,7 +2,7 @@
 /* =========================================
    WORSHIPHUB - MY ASSIGNMENTS
    Musician Assignment Viewer
-   Chords Only
+   Chords Only + Automatic Transposition
    Demo Mode - LocalStorage
    ========================================= */
 
@@ -14,6 +14,18 @@
     const SONGS_KEY = "worshiphub_songs";
     const FONT_SIZE_KEY = "worshiphub_song_font_size";
 
+    const SHARP_NOTES = [
+        "C", "C#", "D", "D#", "E", "F",
+        "F#", "G", "G#", "A", "A#", "B"
+    ];
+
+    const FLAT_NOTES = [
+        "C", "Db", "D", "Eb", "E", "F",
+        "Gb", "G", "Ab", "A", "Bb", "B"
+    ];
+
+    const FLAT_KEYS = ["F", "Bb", "Eb", "Ab", "Db", "Gb"];
+
     let currentUser = null;
     let assignments = [];
     let schedules = [];
@@ -21,6 +33,7 @@
 
     let currentAssignedSongs = [];
     let pendingSongId = null;
+    let currentSong = null;
 
     let detailsModal = null;
     let soloSongModal = null;
@@ -31,6 +44,9 @@
 
     const songSelector = document.getElementById("assignedSongSelector");
     const songContent = document.getElementById("soloSongContent");
+    const transposeSelector = document.getElementById("soloSongTransposeKey");
+    const originalKeyDisplay = document.getElementById("soloSongKey");
+    const displayKeyDisplay = document.getElementById("soloSongDisplayKey");
 
     let songFontSize = 1.15;
 
@@ -101,7 +117,6 @@
 
         const today = new Date();
         today.setHours(0, 0, 0, 0);
-
         date.setHours(0, 0, 0, 0);
 
         return date >= today;
@@ -120,15 +135,137 @@
     }
 
     function getAssignmentStatus(assignment, schedule) {
-        if (assignment.status === "Completed") {
-            return "Completed";
-        }
+        if (assignment.status === "Completed") return "Completed";
 
-        if (schedule && !isUpcoming(schedule)) {
-            return "Completed";
-        }
+        if (schedule && !isUpcoming(schedule)) return "Completed";
 
         return "Upcoming";
+    }
+
+    // =========================================
+    // CHORD TRANSPOSITION ENGINE
+    // =========================================
+
+    function getNoteIndex(note) {
+        const normalized = String(note || "").trim();
+
+        const noteMap = {
+            "C": 0,
+            "B#": 0,
+            "C#": 1,
+            "Db": 1,
+            "D": 2,
+            "D#": 3,
+            "Eb": 3,
+            "E": 4,
+            "Fb": 4,
+            "E#": 5,
+            "F": 5,
+            "F#": 6,
+            "Gb": 6,
+            "G": 7,
+            "G#": 8,
+            "Ab": 8,
+            "A": 9,
+            "A#": 10,
+            "Bb": 10,
+            "B": 11,
+            "Cb": 11
+        };
+
+        return Object.prototype.hasOwnProperty.call(noteMap, normalized)
+            ? noteMap[normalized]
+            : -1;
+    }
+
+    function getNoteName(index, targetKey) {
+        const normalizedIndex = ((index % 12) + 12) % 12;
+        const useFlats = FLAT_KEYS.includes(targetKey);
+
+        return useFlats
+            ? FLAT_NOTES[normalizedIndex]
+            : SHARP_NOTES[normalizedIndex];
+    }
+
+    function transposeChordText(content, originalKey, targetKey) {
+        const originalIndex = getNoteIndex(originalKey);
+        const targetIndex = getNoteIndex(targetKey);
+
+        if (originalIndex < 0 || targetIndex < 0) {
+            return content;
+        }
+
+        const semitoneDifference =
+            (targetIndex - originalIndex + 12) % 12;
+
+        if (semitoneDifference === 0) {
+            return content;
+        }
+
+        const chordPattern =
+            /(^|[^A-Za-z0-9])([A-G](?:#|b)?)(maj7|maj9|maj|min7|min9|min|m7b5|m7|m9|m|dim7|dim|aug|sus2|sus4|sus|add9|7sus4|7|9|11|13|6|5)?(\/([A-G](?:#|b)?))?(?=$|[^A-Za-z0-9])/g;
+
+        return String(content).replace(
+            chordPattern,
+            function (match, prefix, root, quality, slashPart, bass) {
+                const rootIndex = getNoteIndex(root);
+
+                if (rootIndex < 0) return match;
+
+                const transposedRoot = getNoteName(
+                    rootIndex + semitoneDifference,
+                    targetKey
+                );
+
+                let transposedBass = "";
+
+                if (bass) {
+                    const bassIndex = getNoteIndex(bass);
+
+                    if (bassIndex >= 0) {
+                        transposedBass =
+                            "/" + getNoteName(
+                                bassIndex + semitoneDifference,
+                                targetKey
+                            );
+                    }
+                }
+
+                return prefix +
+                    transposedRoot +
+                    (quality || "") +
+                    transposedBass;
+            }
+        );
+    }
+
+    function renderTransposedChords() {
+        if (!currentSong) return;
+
+        const originalKey = currentSong.key || "";
+        const selectedKey = transposeSelector.value || originalKey;
+
+        const originalContent = currentSong.chordContent || "";
+
+        originalKeyDisplay.textContent = originalKey || "Not specified";
+        displayKeyDisplay.textContent = selectedKey || "Not specified";
+
+        if (!originalContent.trim()) {
+            songContent.textContent =
+                "No chord arrangement has been added to this song yet.";
+            return;
+        }
+
+        if (!originalKey || !selectedKey) {
+            songContent.textContent = originalContent;
+            return;
+        }
+
+        songContent.textContent = transposeChordText(
+            originalContent,
+            originalKey,
+            selectedKey
+        );
     }
 
     // =========================================
@@ -196,7 +333,6 @@
         );
 
         localStorage.setItem(FONT_SIZE_KEY, String(songFontSize));
-
         updateSongFontSize();
     }
 
@@ -207,16 +343,11 @@
     function isMyAssignment(assignment) {
         if (!currentUser) return false;
 
-        // Preferred matching method: member ID.
-        if (
-            currentUser.memberId &&
-            assignment.memberId
-        ) {
+        if (currentUser.memberId && assignment.memberId) {
             return String(assignment.memberId) ===
                 String(currentUser.memberId);
         }
 
-        // Compatibility with older email-based assignments.
         return String(assignment.memberEmail || "").toLowerCase() ===
             String(currentUser.email || "").toLowerCase();
     }
@@ -236,9 +367,7 @@
         myAssignments.forEach(function (assignment) {
             const schedule = getSchedule(assignment.scheduleId);
 
-            if (
-                getAssignmentStatus(assignment, schedule) === "Upcoming"
-            ) {
+            if (getAssignmentStatus(assignment, schedule) === "Upcoming") {
                 upcomingCount++;
             }
 
@@ -310,9 +439,7 @@
                     <div class="card border-0 shadow-sm text-center py-5">
                         <div class="card-body">
                             <i class="bi bi-calendar-x fs-1 text-muted"></i>
-
                             <h5 class="fw-bold mt-3">No Assignments Found</h5>
-
                             <p class="text-muted mb-0">
                                 No assignments match your search or selected filter.
                             </p>
@@ -320,7 +447,6 @@
                     </div>
                 </div>
             `;
-
             return;
         }
 
@@ -381,7 +507,6 @@
                             <div class="d-flex justify-content-between align-items-start mb-3">
                                 <div>
                                     <span class="small text-muted">Worship Activity</span>
-
                                     <h5 class="fw-bold mt-1 mb-0">
                                         ${escapeHTML(activity)}
                                     </h5>
@@ -424,15 +549,12 @@
                                 <span class="small text-muted d-block mb-2">
                                     Assigned Songs
                                 </span>
-
                                 ${songList}
                             </div>
 
-                            <button
-                                type="button"
+                            <button type="button"
                                 class="btn btn-outline-primary btn-sm view-assignment-btn"
                                 data-assignment-id="${escapeHTML(assignment.id)}">
-
                                 <i class="bi bi-eye me-1"></i>
                                 View Details
                             </button>
@@ -462,21 +584,15 @@
         const schedule = getSchedule(assignment.scheduleId);
 
         document.getElementById("detailActivity").textContent =
-            schedule
-                ? schedule.activity
-                : "Schedule Not Available";
+            schedule ? schedule.activity : "Schedule Not Available";
 
         document.getElementById("detailDate").textContent =
             schedule
-                ? formatDate(schedule.date) +
-                    " at " +
-                    formatTime(schedule.time)
+                ? formatDate(schedule.date) + " at " + formatTime(schedule.time)
                 : "Date and time not available";
 
         document.getElementById("detailLocation").textContent =
-            schedule
-                ? schedule.location || "Not available"
-                : "Not available";
+            schedule ? schedule.location || "Not available" : "Not available";
 
         document.getElementById("detailPart").textContent =
             assignment.musicalPart || "Not specified";
@@ -515,7 +631,6 @@
         }
 
         renderSongSelector();
-
         detailsModal.show();
     }
 
@@ -525,10 +640,7 @@
 
     function renderSongSelector() {
         if (currentAssignedSongs.length === 0) {
-            songSelector.innerHTML = `
-                <option value="">No songs available</option>
-            `;
-
+            songSelector.innerHTML = `<option value="">No songs available</option>`;
             songSelector.disabled = true;
             return;
         }
@@ -537,7 +649,6 @@
 
         songSelector.innerHTML = `
             <option value="">Choose a song to open</option>
-
             ${currentAssignedSongs.map(function (song) {
                 return `
                     <option value="${escapeHTML(song.id)}">
@@ -560,7 +671,6 @@
         if (!song) return;
 
         pendingSongId = songId;
-
         detailsModal.hide();
     }
 
@@ -575,8 +685,7 @@
 
         if (!song) return;
 
-        // Musician viewer never displays lyrics.
-        const chordContent = song.chordContent || "";
+        currentSong = song;
 
         document.getElementById("soloSongTitle").textContent =
             song.title || "Untitled Song";
@@ -584,23 +693,27 @@
         document.getElementById("soloSongArtist").textContent =
             song.artist || "Unknown Artist";
 
-        document.getElementById("soloSongKey").textContent =
-            song.key || "Not specified";
-
         document.getElementById("soloSongTempo").textContent =
-            song.tempo
-                ? song.tempo + " BPM"
-                : "Not specified";
+            song.tempo ? song.tempo + " BPM" : "Not specified";
 
         document.getElementById("soloSongFormat").textContent =
             "Chords Only";
 
-        songContent.textContent = chordContent.trim()
-            ? chordContent
-            : "No chord arrangement has been added to this song yet.";
+        const originalKey = song.key || "";
 
-        document.getElementById("soloSongScrollArea").scrollTop = 0;
-        document.getElementById("soloSongScrollArea").scrollLeft = 0;
+        transposeSelector.value = originalKey;
+
+        if (!transposeSelector.value) {
+            transposeSelector.value = "";
+        }
+
+        renderTransposedChords();
+
+        loadSongFontSize();
+
+        const scrollArea = document.getElementById("soloSongScrollArea");
+        scrollArea.scrollTop = 0;
+        scrollArea.scrollLeft = 0;
 
         soloSongModal.show();
     }
@@ -610,14 +723,11 @@
     // =========================================
 
     function initializeEvents() {
-
         searchInput.addEventListener("input", renderAssignments);
-
         statusFilter.addEventListener("change", renderAssignments);
 
         assignmentsContainer.addEventListener("click", function (event) {
             const button = event.target.closest(".view-assignment-btn");
-
             if (!button) return;
 
             viewAssignmentDetails(button.dataset.assignmentId);
@@ -625,7 +735,6 @@
 
         songSelector.addEventListener("change", function () {
             if (!songSelector.value) return;
-
             openSongViewer(songSelector.value);
         });
 
@@ -633,7 +742,6 @@
             "click",
             function (event) {
                 const button = event.target.closest(".assigned-song-btn");
-
                 if (!button) return;
 
                 openSongViewer(button.dataset.songId);
@@ -655,7 +763,20 @@
         document.getElementById("soloSongModal").addEventListener(
             "hidden.bs.modal",
             function () {
+                currentSong = null;
                 detailsModal.show();
+            }
+        );
+
+        transposeSelector.addEventListener("change", renderTransposedChords);
+
+        document.getElementById("resetSongKey").addEventListener(
+            "click",
+            function () {
+                if (!currentSong) return;
+
+                transposeSelector.value = currentSong.key || "";
+                renderTransposedChords();
             }
         );
 
@@ -704,7 +825,6 @@
                 return;
             }
 
-            // Update topbar.
             document.getElementById("userName").textContent =
                 currentUser.name || "Musician";
 
