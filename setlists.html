@@ -21,7 +21,7 @@
 <div class="dashboard-wrapper">
 
     <!-- SIDEBAR -->
-    <aside class="dashboard-sidebar">
+    <aside class="dashboard-sidebar" id="dashboardSidebar">
 
         <div class="sidebar-brand">
             <div class="brand-icon">
@@ -98,11 +98,24 @@
         <!-- TOPBAR -->
         <header class="dashboard-topbar">
 
-            <div>
-                <h5 class="mb-1" id="pageTopTitle">Setlists</h5>
-                <small class="text-muted" id="pageTopSubtitle">
-                    Manage worship service song arrangements
-                </small>
+            <div class="topbar-heading-group">
+
+                <button type="button"
+                        class="mobile-sidebar-toggle"
+                        id="mobileSidebarToggle"
+                        aria-label="Open navigation menu"
+                        aria-controls="dashboardSidebar"
+                        aria-expanded="false">
+                    <i class="bi bi-list"></i>
+                </button>
+
+                <div>
+                    <h5 class="mb-1" id="pageTopTitle">Setlists</h5>
+                    <small class="text-muted" id="pageTopSubtitle">
+                        Manage worship service song arrangements
+                    </small>
+                </div>
+
             </div>
 
             <div class="admin-user-info">
@@ -200,7 +213,7 @@
                     </div>
                 </div>
 
-                <!-- SEARCH AND FILTER (shared .filter-bar) -->
+                <!-- SEARCH AND FILTER -->
                 <div class="filter-bar">
 
                     <div class="input-group">
@@ -260,6 +273,10 @@
     </div>
 
 </div>
+
+<!-- MOBILE SIDEBAR BACKDROP -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
 
 <!-- CREATE / EDIT SETLIST MODAL -->
 <div class="modal fade" id="setlistModal" tabindex="-1" aria-hidden="true">
@@ -501,6 +518,7 @@
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/dashboard.js"></script>
+<script src="js/mobile-sidebar.js"></script>
 <script src="js/setlists.js"></script>
 
 </body>

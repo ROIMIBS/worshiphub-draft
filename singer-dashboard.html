@@ -17,7 +17,7 @@
 <div class="dashboard-wrapper">
 
     <!-- SIDEBAR -->
-    <aside class="dashboard-sidebar">
+    <aside class="dashboard-sidebar" id="dashboardSidebar">
 
         <div class="sidebar-brand">
             <div class="brand-icon">
@@ -77,11 +77,24 @@
 
         <header class="dashboard-topbar">
 
-            <div>
-                <h5 class="mb-1">Singer Dashboard</h5>
-                <small class="text-muted" id="welcomeText">
-                    Welcome back to WorshipHub!
-                </small>
+            <div class="topbar-heading-group">
+
+                <button type="button"
+                        class="mobile-sidebar-toggle"
+                        id="mobileSidebarToggle"
+                        aria-label="Open navigation menu"
+                        aria-expanded="false"
+                        aria-controls="dashboardSidebar">
+                    <i class="bi bi-list"></i>
+                </button>
+
+                <div>
+                    <h5 class="mb-1">Singer Dashboard</h5>
+                    <small class="text-muted" id="welcomeText">
+                        Welcome back to WorshipHub!
+                    </small>
+                </div>
+
             </div>
 
             <div class="admin-user-info">
@@ -279,12 +292,17 @@
 
 </div>
 
+<!-- MOBILE SIDEBAR BACKDROP -->
+<div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+<!-- SCRIPTS -->
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="js/config.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/dashboard.js"></script>
+<script src="js/mobile-sidebar.js"></script>
 <script src="js/singer-dashboard.js"></script>
 
 </body>
