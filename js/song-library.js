@@ -5,6 +5,7 @@
    Full-Screen Solo Song Viewer
    Separate Lyrics and Chord Content
    Musician Automatic Chord Transposition
+   Admin YouTube Link Checker
 ========================================= */
 
 (function () {
@@ -32,6 +33,17 @@
     let songToDelete = null;
     let soloSongFontSize = 1.15;
     let currentViewedSong = null;
+
+    let transposeSelector = null;
+    let displayKeyElement = null;
+
+    let youtubeInput = null;
+    let youtubeStatus = null;
+    let youtubePreviewContainer = null;
+    let youtubePreviewPlayer = null;
+    let youtubeCheckToken = 0;
+
+    let youtubeApiPromise = null;
 
     // =========================================
     // HTML ELEMENTS
@@ -77,9 +89,6 @@
     const decreaseSongFont = document.getElementById("decreaseSongFont");
     const increaseSongFont = document.getElementById("increaseSongFont");
 
-    let transposeSelector = null;
-    let displayKeyElement = null;
-
     // =========================================
     // BOOTSTRAP MODALS
     // =========================================
@@ -120,6 +129,367 @@
 
     function generateSongId() {
         return "song-" + Date.now() + "-" + Math.floor(Math.random() * 10000);
+    }
+
+    // =========================================
+    // YOUTUBE URL HELPERS
+    // =========================================
+
+    function getYouTubeVideoId(value) {
+        if (!value) return null;
+
+        try {
+            const url = new URL(String(value).trim());
+            const host = url.hostname.toLowerCase().replace(/^www\./, "");
+
+            const allowedHosts = [
+                "youtube.com",
+                "m.youtube.com",
+                "music.youtube.com",
+                "youtube-nocookie.com",
+                "youtu.be"
+            ];
+
+            if (!allowedHosts.includes(host)) {
+                return null;
+            }
+
+            let videoId = "";
+
+            if (host === "youtu.be") {
+                videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+            } else if (url.pathname === "/watch") {
+                videoId = url.searchParams.get("v") || "";
+            } else {
+                const parts = url.pathname.split("/").filter(Boolean);
+
+                const supportedPaths = [
+                    "embed",
+                    "shorts",
+                    "live",
+                    "v"
+                ];
+
+                if (
+                    parts.length >= 2 &&
+                    supportedPaths.includes(parts[0])
+                ) {
+                    videoId = parts[1];
+                }
+            }
+
+            return /^[A-Za-z0-9_-]{11}$/.test(videoId)
+                ? videoId
+                : null;
+
+        } catch (error) {
+            return null;
+        }
+    }
+
+    function loadYouTubeAPI() {
+        if (window.YT && window.YT.Player) {
+            return Promise.resolve();
+        }
+
+        if (youtubeApiPromise) {
+            return youtubeApiPromise;
+        }
+
+        youtubeApiPromise = new Promise(function (resolve, reject) {
+            const previousCallback = window.onYouTubeIframeAPIReady;
+
+            window.onYouTubeIframeAPIReady = function () {
+                if (typeof previousCallback === "function") {
+                    previousCallback();
+                }
+
+                resolve();
+            };
+
+            let script = document.querySelector(
+                'script[src="https://www.youtube.com/iframe_api"]'
+            );
+
+            if (!script) {
+                script = document.createElement("script");
+                script.src = "https://www.youtube.com/iframe_api";
+                script.async = true;
+
+                script.onerror = function () {
+                    youtubeApiPromise = null;
+                    reject(new Error("YouTube API could not be loaded."));
+                };
+
+                document.head.appendChild(script);
+            }
+
+            setTimeout(function () {
+                if (!(window.YT && window.YT.Player)) {
+                    youtubeApiPromise = null;
+                    reject(new Error("YouTube API loading timed out."));
+                }
+            }, 15000);
+        });
+
+        return youtubeApiPromise;
+    }
+
+    // =========================================
+    // ADMIN YOUTUBE FIELD
+    // =========================================
+
+    function createYouTubeField() {
+        if (!isAdmin || youtubeInput || !songLink) return;
+
+        const linkContainer = songLink.closest(
+            ".col-12, .col-md-6, .col-md-4, .mb-3"
+        ) || songLink.parentElement;
+
+        if (!linkContainer || !linkContainer.parentElement) return;
+
+        const wrapper = document.createElement("div");
+        wrapper.className = "col-12 mt-3";
+        wrapper.id = "youtubeAdminField";
+
+        wrapper.innerHTML = `
+            <label for="songYoutubeUrl" class="form-label fw-semibold">
+                YouTube Video URL
+            </label>
+
+            <div class="input-group">
+                <input
+                    type="url"
+                    class="form-control"
+                    id="songYoutubeUrl"
+                    placeholder="https://www.youtube.com/watch?v=..."
+                >
+
+                <button
+                    type="button"
+                    class="btn btn-outline-danger"
+                    id="checkYouTubeBtn"
+                >
+                    <i class="bi bi-youtube me-1"></i>
+                    Check Link
+                </button>
+            </div>
+
+            <div class="form-text">
+                Paste the YouTube link and check whether the video is available
+                and can be embedded before saving.
+            </div>
+
+            <div
+                id="youtubeCheckStatus"
+                class="small mt-2"
+                role="status"
+                aria-live="polite"
+            >
+                No YouTube link checked yet.
+            </div>
+
+            <div
+                id="youtubePreviewContainer"
+                class="mt-3 d-none"
+            >
+                <div class="fw-semibold small mb-2">
+                    YouTube Preview
+                </div>
+
+                <div class="ratio ratio-16x9">
+                    <div id="youtubePreviewPlayer"></div>
+                </div>
+            </div>
+        `;
+
+        linkContainer.parentElement.insertBefore(
+            wrapper,
+            linkContainer.nextSibling
+        );
+
+        youtubeInput = getElement("songYoutubeUrl");
+        youtubeStatus = getElement("youtubeCheckStatus");
+        youtubePreviewContainer = getElement("youtubePreviewContainer");
+
+        youtubeInput.addEventListener("input", function () {
+            youtubeCheckToken++;
+            destroyYouTubePreview();
+
+            setYouTubeStatus(
+                "Link changed. Check the new URL before saving.",
+                "text-secondary"
+            );
+        });
+
+        getElement("checkYouTubeBtn").addEventListener(
+            "click",
+            checkYouTubeLink
+        );
+    }
+
+    function setYouTubeStatus(message, className) {
+        if (!youtubeStatus) return;
+
+        youtubeStatus.className = "small mt-2 " + (className || "");
+        youtubeStatus.textContent = message;
+    }
+
+    function destroyYouTubePreview() {
+        if (youtubePreviewPlayer) {
+            try {
+                youtubePreviewPlayer.destroy();
+            } catch (error) {
+                console.warn("Unable to destroy YouTube preview:", error);
+            }
+
+            youtubePreviewPlayer = null;
+        }
+
+        const playerContainer = getElement("youtubePreviewPlayer");
+
+        if (playerContainer) {
+            playerContainer.innerHTML = "";
+        }
+
+        if (youtubePreviewContainer) {
+            youtubePreviewContainer.classList.add("d-none");
+        }
+    }
+
+    async function checkYouTubeLink() {
+        if (!isAdmin || !youtubeInput) return;
+
+        const url = youtubeInput.value.trim();
+
+        if (!url) {
+            setYouTubeStatus(
+                "Please paste a YouTube URL first.",
+                "text-danger"
+            );
+            return;
+        }
+
+        const videoId = getYouTubeVideoId(url);
+
+        if (!videoId) {
+            destroyYouTubePreview();
+
+            setYouTubeStatus(
+                "Invalid YouTube URL. Please check the link.",
+                "text-danger"
+            );
+            return;
+        }
+
+        const token = ++youtubeCheckToken;
+        const button = getElement("checkYouTubeBtn");
+
+        button.disabled = true;
+        button.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-1"
+                aria-hidden="true"></span>
+            Checking...
+        `;
+
+        destroyYouTubePreview();
+
+        setYouTubeStatus(
+            "Checking video availability and embedding permission...",
+            "text-primary"
+        );
+
+        try {
+            await loadYouTubeAPI();
+
+            if (token !== youtubeCheckToken) return;
+
+            youtubePreviewContainer.classList.remove("d-none");
+
+            youtubePreviewPlayer = new YT.Player(
+                "youtubePreviewPlayer",
+                {
+                    width: "100%",
+                    height: "100%",
+                    videoId: videoId,
+
+                    playerVars: {
+                        playsinline: 1,
+                        rel: 0,
+                        enablejsapi: 1
+                    },
+
+                    events: {
+                        onReady: function (event) {
+                            if (token !== youtubeCheckToken) {
+                                event.target.destroy();
+                                return;
+                            }
+
+                            event.target.cueVideoById(videoId);
+
+                            setYouTubeStatus(
+                                "Video loaded. Embedding appears to be allowed. You can preview it below.",
+                                "text-success"
+                            );
+                        },
+
+                        onError: function (event) {
+                            if (token !== youtubeCheckToken) return;
+
+                            const errorCode = event.data;
+
+                            if (errorCode === 100) {
+                                setYouTubeStatus(
+                                    "Video unavailable, deleted, or private. Please replace the link.",
+                                    "text-danger"
+                                );
+
+                            } else if (
+                                errorCode === 101 ||
+                                errorCode === 150
+                            ) {
+                                setYouTubeStatus(
+                                    "Embedding is not allowed for this video. Please use another YouTube link.",
+                                    "text-danger"
+                                );
+
+                            } else if (errorCode === 2) {
+                                setYouTubeStatus(
+                                    "Invalid video ID. Please check the URL.",
+                                    "text-danger"
+                                );
+
+                            } else {
+                                setYouTubeStatus(
+                                    "YouTube returned an error. The video could not be verified.",
+                                    "text-warning"
+                                );
+                            }
+                        }
+                    }
+                }
+            );
+
+        } catch (error) {
+            console.error("YouTube link check failed:", error);
+
+            setYouTubeStatus(
+                "Unable to verify this video. Check your internet connection or try again later.",
+                "text-warning"
+            );
+
+            destroyYouTubePreview();
+
+        } finally {
+            if (token === youtubeCheckToken) {
+                button.disabled = false;
+                button.innerHTML = `
+                    <i class="bi bi-youtube me-1"></i>
+                    Check Link
+                `;
+            }
+        }
     }
 
     // =========================================
@@ -183,7 +553,7 @@
         }
 
         const chordPattern =
-            /(^|[^A-Za-z0-9])([A-G](?:#|b)?)(maj7|maj9|maj|min7|min9|min|m7b5|m7|m9|m|dim7|dim|aug|sus2|sus4|sus|add9|7sus4|7|9|11|13|6|5)?(\/([A-G](?:#|b)?))?(?=$|[^A-Za-z0-9])/g;
+            /(^|[^A-Za-z0-9])([A-G](?:#|b)?)(maj7|maj9|maj|min7b5|m7b5|min7|min9|min|m7|m9|m|dim7|dim|aug|sus2|sus4|sus|add9|7sus4|7|9|11|13|6|5)?(\/([A-G](?:#|b)?))?(?=$|[^A-Za-z0-9])/g;
 
         return String(content).replace(
             chordPattern,
@@ -337,6 +707,59 @@
     }
 
     // =========================================
+    // YOUTUBE SONG VIEWER
+    // =========================================
+
+    function renderSongYouTube(song) {
+        const contentParent = soloSongContent.parentElement;
+
+        if (!contentParent) return;
+
+        let videoContainer = getElement("soloSongYouTubeContainer");
+
+        if (!videoContainer) {
+            videoContainer = document.createElement("div");
+            videoContainer.id = "soloSongYouTubeContainer";
+            videoContainer.className = "mb-3";
+
+            contentParent.insertBefore(
+                videoContainer,
+                soloSongContent
+            );
+        }
+
+        videoContainer.innerHTML = "";
+
+        const videoId = getYouTubeVideoId(song.youtubeUrl || "");
+
+        if (!videoId) {
+            videoContainer.classList.add("d-none");
+            return;
+        }
+
+        videoContainer.classList.remove("d-none");
+
+        const ratio = document.createElement("div");
+        ratio.className = "ratio ratio-16x9";
+
+        const iframe = document.createElement("iframe");
+        iframe.src =
+            "https://www.youtube-nocookie.com/embed/" +
+            encodeURIComponent(videoId) +
+            "?rel=0";
+
+        iframe.title = "YouTube video player";
+        iframe.allow =
+            "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+        iframe.allowFullscreen = true;
+        iframe.referrerPolicy = "strict-origin-when-cross-origin";
+        iframe.className = "rounded";
+
+        ratio.appendChild(iframe);
+        videoContainer.appendChild(ratio);
+    }
+
+    // =========================================
     // DEMO SONGS
     // =========================================
 
@@ -350,7 +773,8 @@
             tempo: "73",
             lyrics: "Demo lyrics placeholder. Add the lyrics you are authorized to use.",
             chordContent: "",
-            link: ""
+            link: "",
+            youtubeUrl: ""
         },
         {
             id: "song-2",
@@ -361,7 +785,8 @@
             tempo: "90",
             lyrics: "Demo lyrics placeholder. Add the lyrics you are authorized to use.",
             chordContent: " ",
-            link: ""
+            link: "",
+            youtubeUrl: ""
         },
         {
             id: "song-3",
@@ -372,7 +797,8 @@
             tempo: "78",
             lyrics: "Demo lyrics placeholder. Add the lyrics you are authorized to use.",
             chordContent: "",
-            link: ""
+            link: "",
+            youtubeUrl: ""
         }
     ];
 
@@ -416,7 +842,8 @@
                     category: category,
                     lyrics: song.lyrics || "",
                     chordContent: song.chordContent || "",
-                    link: song.link || ""
+                    link: song.link || "",
+                    youtubeUrl: song.youtubeUrl || ""
                 };
             });
 
@@ -695,6 +1122,18 @@
 
         songLyrics.value = "";
         chordContent.value = "";
+
+        youtubeCheckToken++;
+        destroyYouTubePreview();
+
+        if (youtubeInput) {
+            youtubeInput.value = "";
+        }
+
+        setYouTubeStatus(
+            "No YouTube link checked yet.",
+            "text-secondary"
+        );
     }
 
     // =========================================
@@ -739,6 +1178,17 @@
         chordContent.value = song.chordContent || "";
         songLink.value = song.link || "";
 
+        if (youtubeInput) {
+            youtubeInput.value = song.youtubeUrl || "";
+
+            if (song.youtubeUrl) {
+                setYouTubeStatus(
+                    "Saved YouTube link. Click Check Link to verify it again.",
+                    "text-secondary"
+                );
+            }
+        }
+
         songModalTitle.textContent = "Edit Song";
         saveSongBtn.textContent = "Update Song";
 
@@ -757,6 +1207,17 @@
         const songs = getSongs();
         const currentId = songId.value;
 
+        const youtubeUrl = youtubeInput
+            ? youtubeInput.value.trim()
+            : "";
+
+        if (youtubeUrl && !getYouTubeVideoId(youtubeUrl)) {
+            alert(
+                "The YouTube URL is invalid. Please correct it or remove the URL before saving."
+            );
+            return;
+        }
+
         const songData = {
             id: currentId || generateSongId(),
             title: songTitle.value.trim(),
@@ -766,7 +1227,8 @@
             tempo: songTempo.value,
             lyrics: songLyrics.value.trim(),
             chordContent: chordContent.value.trim(),
-            link: songLink.value.trim()
+            link: songLink.value.trim(),
+            youtubeUrl: youtubeUrl
         };
 
         if (
@@ -863,6 +1325,8 @@
         }
 
         soloSongContent.textContent = content;
+
+        renderSongYouTube(song);
 
         soloSongFontSize = 1.15;
         updateSongFontSize();
@@ -1029,6 +1493,11 @@
             isMusician = currentUser.role === "musician";
 
             configureRoleInterface();
+
+            if (isAdmin) {
+                createYouTubeField();
+            }
+
             renderSongs();
 
             if (isMusician) {

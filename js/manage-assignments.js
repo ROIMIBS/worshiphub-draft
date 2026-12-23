@@ -1,13 +1,12 @@
 
-/* =========================================
-   WORSHIPHUB - ADMIN ASSIGNMENT MANAGEMENT
-   Setlist-Based Bulk Assignment
-   Demo Mode - LocalStorage
-   Supports Musicians and Singers
-   ========================================= */
-
 (function () {
     "use strict";
+
+    // =========================================
+    // WORSHIPHUB - WEEKLY TEAM ASSIGNMENTS
+    // Schedule-based lineup management
+    // Demo Mode - LocalStorage
+    // =========================================
 
     const KEYS = {
         members: "worshiphub_members",
@@ -15,6 +14,24 @@
         songs: "worshiphub_songs",
         setlists: "worshiphub_setlists",
         assignments: "worshiphub_assignments"
+    };
+
+    const INSTRUMENTS = [
+        "LEAD GUITARIST",
+        "RHYTHM GUITARIST",
+        "BASS",
+        "KEYBOARDIST",
+        "ACOUSTIC",
+        "DRUMMER"
+    ];
+
+    const ROLE_FIELDS = {
+        "LEAD GUITARIST": "leadGuitaristSelect",
+        "RHYTHM GUITARIST": "rhythmGuitaristSelect",
+        "BASS": "bassSelect",
+        "KEYBOARDIST": "keyboardistSelect",
+        "ACOUSTIC": "acousticSelect",
+        "DRUMMER": "drummerSelect"
     };
 
     let currentUser = null;
@@ -36,7 +53,6 @@
     const form = $("assignmentForm");
     const tableBody = $("assignmentsTableBody");
 
-    const memberSelect = $("assignmentMember");
     const scheduleSelect = $("assignmentSchedule");
     const setlistSelect = $("assignmentSetlist");
     const statusSelect = $("assignmentStatus");
@@ -77,7 +93,17 @@
     }
 
     function saveAssignments() {
-        localStorage.setItem(KEYS.assignments, JSON.stringify(assignments));
+        try {
+            localStorage.setItem(
+                KEYS.assignments,
+                JSON.stringify(assignments)
+            );
+            return true;
+        } catch (error) {
+            console.error("Unable to save assignments:", error);
+            alert("Unable to save assignments. Please check browser storage.");
+            return false;
+        }
     }
 
     function getLocalDate(value) {
@@ -107,23 +133,38 @@
     }
 
     function getMember(id) {
-        return members.find(item => String(item.id) === String(id));
+        return members.find(member =>
+            String(member.id) === String(id)
+        );
     }
 
     function getSchedule(id) {
-        return schedules.find(item => String(item.id) === String(id));
+        return schedules.find(schedule =>
+            String(schedule.id) === String(id)
+        );
     }
 
     function getSetlist(id) {
-        return setlists.find(item => String(item.id) === String(id));
+        return setlists.find(setlist =>
+            String(setlist.id) === String(id)
+        );
     }
 
     function getSong(id) {
-        return songs.find(item => String(item.id) === String(id));
+        return songs.find(song =>
+            String(song.id) === String(id)
+        );
+    }
+
+    function isActive(member) {
+        return String(member.status || "Active").toLowerCase() === "active";
     }
 
     function getAssignmentStatus(assignment) {
-        if (assignment.status === "Completed") return "Completed";
+        const savedStatus = String(assignment.status || "Upcoming");
+
+        if (savedStatus === "Cancelled") return "Cancelled";
+        if (savedStatus === "Completed") return "Completed";
 
         const schedule = getSchedule(assignment.scheduleId);
         const date = schedule ? getLocalDate(schedule.date) : null;
@@ -157,58 +198,352 @@
         toast.show();
     }
 
-    function getSelectedMembers() {
-        return Array.from(memberSelect.selectedOptions)
-            .map(option => getMember(option.value))
+    function getSelectedValues(selectElement) {
+        return Array.from(selectElement.selectedOptions)
+            .map(option => option.value)
             .filter(Boolean);
     }
 
     // =========================================
-    // DROPDOWNS
+    // LINEUP DATA
     // =========================================
 
-    function populateMembers(selectedIds = []) {
-        const activeMembers = members.filter(member =>
-            member.status === "Active"
+    function createEmptyLineup() {
+        const musicians = {};
+
+        INSTRUMENTS.forEach(instrument => {
+            musicians[instrument] = "";
+        });
+
+        return {
+            worshipLeadId: "",
+            backupSingerIds: [],
+            musicians
+        };
+    }
+
+    function normalizeLineup(lineup) {
+        const normalized = createEmptyLineup();
+
+        if (!lineup || typeof lineup !== "object") {
+            return normalized;
+        }
+
+        normalized.worshipLeadId = lineup.worshipLeadId
+            ? String(lineup.worshipLeadId)
+            : "";
+
+        normalized.backupSingerIds = Array.isArray(lineup.backupSingerIds)
+            ? lineup.backupSingerIds.map(String).filter(Boolean)
+            : [];
+
+        INSTRUMENTS.forEach(instrument => {
+            normalized.musicians[instrument] =
+                lineup.musicians && lineup.musicians[instrument]
+                    ? String(lineup.musicians[instrument])
+                    : "";
+        });
+
+        return normalized;
+    }
+
+    function getScheduleLineup(scheduleId) {
+        const record = assignments.find(assignment =>
+            String(assignment.scheduleId) === String(scheduleId) &&
+            assignment.teamLineup
         );
 
-        memberSelect.innerHTML = activeMembers.map(member => {
-            const selected = selectedIds.some(id =>
-                String(id) === String(member.id)
+        return record
+            ? normalizeLineup(record.teamLineup)
+            : createEmptyLineup();
+    }
+
+    function getLineupParticipants(lineup) {
+        const participants = new Map();
+
+        function addParticipant(memberId, role) {
+            if (!memberId) return;
+
+            const member = getMember(memberId);
+            if (!member || !isActive(member)) return;
+
+            const key = String(member.id);
+
+            if (!participants.has(key)) {
+                participants.set(key, {
+                    member,
+                    roles: []
+                });
+            }
+
+            const participant = participants.get(key);
+
+            if (!participant.roles.includes(role)) {
+                participant.roles.push(role);
+            }
+        }
+
+        addParticipant(lineup.worshipLeadId, "WORSHIP LEAD");
+
+        lineup.backupSingerIds.forEach(memberId => {
+            addParticipant(memberId, "BACKUP SINGER");
+        });
+
+        INSTRUMENTS.forEach(instrument => {
+            addParticipant(lineup.musicians[instrument], instrument);
+        });
+
+        return Array.from(participants.values());
+    }
+
+    function getLineupMemberName(memberId) {
+        if (!memberId) return "Not assigned";
+
+        const member = getMember(memberId);
+
+        return member ? member.name : "Member unavailable";
+    }
+
+    function renderLineupHTML(lineup) {
+        const normalized = normalizeLineup(lineup);
+
+        const backupNames = normalized.backupSingerIds.length
+            ? normalized.backupSingerIds.map(getLineupMemberName)
+            : ["Not assigned"];
+
+        const instrumentRows = INSTRUMENTS.map(instrument => {
+            const name = getLineupMemberName(
+                normalized.musicians[instrument]
             );
 
             return `
-                <option value="${escapeHTML(member.id)}"
-                    ${selected ? "selected" : ""}>
-                    ${escapeHTML(member.name)}
-                    (${escapeHTML(member.team || "Member")} -
-                    ${escapeHTML(member.position || "No position")})
-                </option>
+                <div class="d-flex justify-content-between gap-3 py-2 border-bottom">
+                    <span class="small fw-semibold">
+                        ${escapeHTML(instrument)}
+                    </span>
+                    <span class="small text-end">
+                        ${escapeHTML(name)}
+                    </span>
+                </div>
             `;
         }).join("");
 
-        if (!activeMembers.length) {
-            memberSelect.innerHTML =
-                '<option value="" disabled>No active members available</option>';
+        return `
+            <div class="border rounded-3 p-3 bg-light">
+
+                <div class="mb-3">
+                    <div class="small text-muted fw-semibold">Worship Lead</div>
+                    <div>${escapeHTML(
+                        getLineupMemberName(normalized.worshipLeadId)
+                    )}</div>
+                </div>
+
+                <div class="mb-3">
+                    <div class="small text-muted fw-semibold mb-1">
+                        Backup Singers
+                    </div>
+
+                    ${backupNames.map(name => `
+                        <div class="small py-1">${escapeHTML(name)}</div>
+                    `).join("")}
+                </div>
+
+                <div class="small text-muted fw-semibold mb-1">
+                    Musicians
+                </div>
+
+                ${instrumentRows}
+
+            </div>
+        `;
+    }
+
+    // =========================================
+    // POPULATE MEMBER ROLE SELECTS
+    // =========================================
+
+    function populateRoleSelect(selectId, team, selectedId = "") {
+        const select = $(selectId);
+
+        if (!select) return;
+
+        const activeMembers = members
+            .filter(member =>
+                isActive(member) &&
+                member.team === team
+            )
+            .sort((a, b) =>
+                String(a.name || "").localeCompare(String(b.name || ""))
+            );
+
+        select.innerHTML = "";
+
+        const emptyOption = document.createElement("option");
+        emptyOption.value = "";
+        emptyOption.textContent = "Not assigned";
+        select.appendChild(emptyOption);
+
+        activeMembers.forEach(member => {
+            const option = document.createElement("option");
+
+            option.value = member.id;
+            option.textContent = member.name;
+
+            if (String(member.id) === String(selectedId)) {
+                option.selected = true;
+            }
+
+            select.appendChild(option);
+        });
+
+        if (
+            selectedId &&
+            !activeMembers.some(member =>
+                String(member.id) === String(selectedId)
+            )
+        ) {
+            const unavailableOption = document.createElement("option");
+            unavailableOption.value = selectedId;
+            unavailableOption.textContent = "Previously selected member (inactive or unavailable)";
+            unavailableOption.selected = true;
+            select.appendChild(unavailableOption);
         }
     }
+
+    function populateBackupSingers(selectedIds = []) {
+        const select = $("backupSingerSelect");
+
+        const activeSingers = members
+            .filter(member =>
+                isActive(member) &&
+                member.team === "Singer"
+            )
+            .sort((a, b) =>
+                String(a.name || "").localeCompare(String(b.name || ""))
+            );
+
+        select.innerHTML = "";
+
+        activeSingers.forEach(member => {
+            const option = document.createElement("option");
+
+            option.value = member.id;
+            option.textContent = member.name;
+            option.selected = selectedIds.some(id =>
+                String(id) === String(member.id)
+            );
+
+            select.appendChild(option);
+        });
+
+        selectedIds.forEach(id => {
+            const exists = activeSingers.some(member =>
+                String(member.id) === String(id)
+            );
+
+            if (!exists) {
+                const option = document.createElement("option");
+                option.value = id;
+                option.textContent =
+                    "Previously selected member (inactive or unavailable)";
+                option.selected = true;
+                select.appendChild(option);
+            }
+        });
+    }
+
+    function populateLineupSelects(lineup = createEmptyLineup()) {
+        lineup = normalizeLineup(lineup);
+
+        populateRoleSelect(
+            "worshipLeadSelect",
+            "Singer",
+            lineup.worshipLeadId
+        );
+
+        populateBackupSingers(lineup.backupSingerIds);
+
+        populateRoleSelect(
+            ROLE_FIELDS["LEAD GUITARIST"],
+            "Musician",
+            lineup.musicians["LEAD GUITARIST"]
+        );
+
+        populateRoleSelect(
+            ROLE_FIELDS["RHYTHM GUITARIST"],
+            "Musician",
+            lineup.musicians["RHYTHM GUITARIST"]
+        );
+
+        populateRoleSelect(
+            ROLE_FIELDS.BASS,
+            "Musician",
+            lineup.musicians.BASS
+        );
+
+        populateRoleSelect(
+            ROLE_FIELDS.KEYBOARDIST,
+            "Musician",
+            lineup.musicians.KEYBOARDIST
+        );
+
+        populateRoleSelect(
+            ROLE_FIELDS.ACOUSTIC,
+            "Musician",
+            lineup.musicians.ACOUSTIC
+        );
+
+        populateRoleSelect(
+            ROLE_FIELDS.DRUMMER,
+            "Musician",
+            lineup.musicians.DRUMMER
+        );
+    }
+
+    function readLineupFromForm() {
+        const musicians = {};
+
+        INSTRUMENTS.forEach(instrument => {
+            musicians[instrument] = $(
+                ROLE_FIELDS[instrument]
+            ).value || "";
+        });
+
+        return {
+            worshipLeadId: $("worshipLeadSelect").value || "",
+            backupSingerIds: getSelectedValues(
+                $("backupSingerSelect")
+            ),
+            musicians
+        };
+    }
+
+    // =========================================
+    // SCHEDULE AND SETLIST DROPDOWNS
+    // =========================================
 
     function populateSchedules(selectedId = "") {
         scheduleSelect.innerHTML =
             '<option value="">Select a schedule</option>';
 
-        schedules.forEach(schedule => {
-            const option = document.createElement("option");
-            option.value = schedule.id;
-            option.textContent =
-                `${schedule.activity} - ${formatDate(schedule.date)}`;
+        schedules
+            .slice()
+            .sort((a, b) =>
+                String(a.date || "").localeCompare(String(b.date || ""))
+            )
+            .forEach(schedule => {
+                const option = document.createElement("option");
 
-            if (String(schedule.id) === String(selectedId)) {
-                option.selected = true;
-            }
+                option.value = schedule.id;
+                option.textContent =
+                    `${schedule.activity || "Worship Schedule"} - ${formatDate(schedule.date)}`;
 
-            scheduleSelect.appendChild(option);
-        });
+                if (String(schedule.id) === String(selectedId)) {
+                    option.selected = true;
+                }
+
+                scheduleSelect.appendChild(option);
+            });
 
         if (!schedules.length) {
             scheduleSelect.innerHTML =
@@ -247,6 +582,7 @@
 
         matchingSetlists.forEach(setlist => {
             const option = document.createElement("option");
+
             option.value = setlist.id;
             option.textContent =
                 `${setlist.name} (${(setlist.songIds || []).length} songs)`;
@@ -271,8 +607,11 @@
         const preview = $("assignmentSetlistPreview");
 
         if (!setlist) {
-            preview.textContent =
-                "Select a schedule and setlist to preview its songs.";
+            preview.innerHTML = `
+                <span class="text-muted small">
+                    Select a schedule and setlist to preview its songs.
+                </span>
+            `;
             return;
         }
 
@@ -289,7 +628,8 @@
             <div class="fw-semibold mb-2">
                 ${escapeHTML(setlist.name)}
             </div>
-            <ol class="mb-0 ps-3">
+
+            <ol class="mb-2 ps-3">
                 ${assignedSongs.map(song => `
                     <li>
                         ${escapeHTML(song.title)}
@@ -299,8 +639,9 @@
                     </li>
                 `).join("")}
             </ol>
-            <div class="mt-2 text-muted">
-                ${assignedSongs.length} songs will be assigned to each selected member.
+
+            <div class="small text-muted">
+                ${assignedSongs.length} song(s) will be assigned to every selected team member.
             </div>
         `;
     }
@@ -316,7 +657,11 @@
 
         const uniqueMembers = new Set(
             assignments.map(assignment =>
-                String(assignment.memberId || assignment.memberEmail || assignment.id)
+                String(
+                    assignment.memberId ||
+                    assignment.memberEmail ||
+                    assignment.id
+                )
             )
         );
 
@@ -326,7 +671,7 @@
     }
 
     // =========================================
-    // RENDER TABLE
+    // RENDER ASSIGNMENT TABLE
     // =========================================
 
     function renderAssignments() {
@@ -344,8 +689,6 @@
                 assignment.memberName,
                 assignment.memberEmail,
                 member?.team,
-                member?.position,
-                assignment.memberPosition,
                 schedule?.activity,
                 assignment.musicalPart
             ].join(" ").toLowerCase();
@@ -359,6 +702,7 @@
         filtered.sort((a, b) => {
             const dateA = getSchedule(a.scheduleId)?.date || "";
             const dateB = getSchedule(b.scheduleId)?.date || "";
+
             return dateA.localeCompare(dateB);
         });
 
@@ -384,15 +728,14 @@
             const team = member?.team ||
                 assignment.memberTeam || "Member";
 
-            const position = member?.position ||
-                assignment.memberPosition ||
-                assignment.musicalPart || "-";
-
+            const role = assignment.musicalPart || "Not assigned";
             const status = getAssignmentStatus(assignment);
 
             const badgeClass = status === "Completed"
                 ? "bg-secondary"
-                : "bg-success";
+                : status === "Cancelled"
+                    ? "bg-danger"
+                    : "bg-success";
 
             return `
                 <tr>
@@ -401,11 +744,21 @@
                         <small class="text-muted">${escapeHTML(team)}</small>
                     </td>
 
-                    <td>${escapeHTML(schedule?.activity || "Unknown Schedule")}</td>
+                    <td>
+                        ${escapeHTML(
+                            schedule?.activity || "Unknown Schedule"
+                        )}
+                    </td>
 
-                    <td>${escapeHTML(schedule ? formatDate(schedule.date) : "Date unavailable")}</td>
+                    <td>
+                        ${escapeHTML(
+                            schedule
+                                ? formatDate(schedule.date)
+                                : "Date unavailable"
+                        )}
+                    </td>
 
-                    <td>${escapeHTML(position)}</td>
+                    <td>${escapeHTML(role)}</td>
 
                     <td>
                         <span class="badge ${badgeClass}">
@@ -415,6 +768,7 @@
 
                     <td class="text-end">
                         <div class="btn-group btn-group-sm">
+
                             <button type="button"
                                 class="btn btn-outline-secondary"
                                 data-action="view"
@@ -427,7 +781,7 @@
                                 class="btn btn-outline-primary"
                                 data-action="edit"
                                 data-id="${escapeHTML(assignment.id)}"
-                                title="Edit">
+                                title="Edit weekly lineup">
                                 <i class="bi bi-pencil"></i>
                             </button>
 
@@ -435,9 +789,10 @@
                                 class="btn btn-outline-danger"
                                 data-action="delete"
                                 data-id="${escapeHTML(assignment.id)}"
-                                title="Delete">
+                                title="Delete member assignment">
                                 <i class="bi bi-trash"></i>
                             </button>
+
                         </div>
                     </td>
                 </tr>
@@ -446,7 +801,7 @@
     }
 
     // =========================================
-    // FORM RESET
+    // RESET FORM
     // =========================================
 
     function resetForm() {
@@ -454,17 +809,18 @@
 
         $("assignmentId").value = "";
 
-        $("assignmentModalTitle").textContent = "Create Assignment";
+        $("assignmentModalTitle").textContent =
+            "Create Weekly Lineup";
 
         $("saveAssignmentBtn").innerHTML =
-            '<i class="bi bi-check-lg me-1"></i>Save Assignment';
+            '<i class="bi bi-check-lg me-1"></i>Save Weekly Lineup';
 
-        populateMembers();
         populateSchedules();
         populateSetlists();
+        populateLineupSelects(createEmptyLineup());
 
-        $("assignmentNotes").value = "";
         statusSelect.value = "Upcoming";
+        $("assignmentNotes").value = "";
     }
 
     // =========================================
@@ -478,7 +834,7 @@
     }
 
     // =========================================
-    // EDIT
+    // EDIT EXISTING SCHEDULE LINEUP
     // =========================================
 
     function openEditModal(id) {
@@ -490,22 +846,35 @@
 
         if (!assignment) return;
 
+        const scheduleId = assignment.scheduleId;
+        const scheduleAssignments = assignments.filter(item =>
+            String(item.scheduleId) === String(scheduleId)
+        );
+
+        const sharedLineupRecord = scheduleAssignments.find(item =>
+            item.teamLineup
+        );
+
+        const lineup = sharedLineupRecord
+            ? normalizeLineup(sharedLineupRecord.teamLineup)
+            : createEmptyLineup();
+
         resetForm();
 
-        $("assignmentId").value = assignment.id;
+        $("assignmentId").value = scheduleId;
 
-        populateSchedules(assignment.scheduleId);
+        populateSchedules(scheduleId);
         populateSetlists(assignment.setlistId || "");
-
-        populateMembers([assignment.memberId]);
+        populateLineupSelects(lineup);
 
         statusSelect.value = assignment.status || "Upcoming";
         $("assignmentNotes").value = assignment.notes || "";
 
-        $("assignmentModalTitle").textContent = "Edit Assignment";
+        $("assignmentModalTitle").textContent =
+            "Edit Weekly Lineup";
 
         $("saveAssignmentBtn").innerHTML =
-            '<i class="bi bi-check-lg me-1"></i>Update Assignment';
+            '<i class="bi bi-check-lg me-1"></i>Update Weekly Lineup';
 
         renderSetlistPreview();
 
@@ -513,7 +882,52 @@
     }
 
     // =========================================
-    // SAVE ASSIGNMENTS
+    // VALIDATE LINEUP
+    // =========================================
+
+    function validateLineup(lineup) {
+        const participants = getLineupParticipants(lineup);
+
+        if (!participants.length) {
+            alert("Please assign at least one member to the weekly lineup.");
+            return false;
+        }
+
+        if (
+            lineup.worshipLeadId &&
+            !getMember(lineup.worshipLeadId)
+        ) {
+            alert("The selected Worship Lead is unavailable.");
+            return false;
+        }
+
+        for (const memberId of lineup.backupSingerIds) {
+            const member = getMember(memberId);
+
+            if (!member || member.team !== "Singer") {
+                alert("Please select valid Singer members for Backup Singers.");
+                return false;
+            }
+        }
+
+        for (const instrument of INSTRUMENTS) {
+            const memberId = lineup.musicians[instrument];
+
+            if (!memberId) continue;
+
+            const member = getMember(memberId);
+
+            if (!member || member.team !== "Musician") {
+                alert(`Please select a valid Musician for ${instrument}.`);
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // =========================================
+    // SAVE WEEKLY LINEUP
     // =========================================
 
     function handleSaveAssignment(event) {
@@ -521,11 +935,11 @@
 
         loadData();
 
-        const editingId = $("assignmentId").value;
+        const editingScheduleId = $("assignmentId").value;
         const schedule = getSchedule(scheduleSelect.value);
         const setlist = getSetlist(setlistSelect.value);
-        const selectedMembers = getSelectedMembers();
 
+        const lineup = readLineupFromForm();
         const status = statusSelect.value;
         const notes = $("assignmentNotes").value.trim();
 
@@ -534,56 +948,60 @@
             return;
         }
 
-        if (!setlist ||
-            String(setlist.scheduleId) !== String(schedule.id)) {
+        if (
+            !setlist ||
+            String(setlist.scheduleId) !== String(schedule.id)
+        ) {
             alert("Please select a valid setlist for the selected schedule.");
             return;
         }
 
-        if (!selectedMembers.length) {
-            alert("Please select at least one active member.");
-            return;
-        }
-
         const selectedSongs = (setlist.songIds || [])
-            .filter(id => getSong(id));
+            .filter(songId => getSong(songId));
 
         if (!selectedSongs.length) {
             alert("The selected setlist has no available songs.");
             return;
         }
 
-        if (editingId && selectedMembers.length !== 1) {
-            alert("When editing an assignment, select only one member.");
+        if (!validateLineup(lineup)) {
             return;
         }
 
-        let createdCount = 0;
-        let updatedCount = 0;
-        let skippedCount = 0;
+        const participants = getLineupParticipants(lineup);
 
-        selectedMembers.forEach(member => {
-            const existing = assignments.find(assignment =>
-                String(assignment.memberId) === String(member.id) &&
-                String(assignment.scheduleId) === String(schedule.id) &&
-                String(assignment.id) !== String(editingId)
+        const existingForSchedule = assignments.filter(assignment =>
+            String(assignment.scheduleId) === String(schedule.id)
+        );
+
+        const otherAssignments = assignments.filter(assignment =>
+            String(assignment.scheduleId) !== String(schedule.id)
+        );
+
+        const previousByMember = new Map();
+
+        existingForSchedule.forEach(assignment => {
+            previousByMember.set(
+                String(assignment.memberId),
+                assignment
             );
+        });
 
-            if (existing) {
-                skippedCount++;
-                return;
-            }
+        const newAssignments = participants.map(participant => {
+            const member = participant.member;
 
-            const assignmentData = {
-                id: editingId || "assignment-" + Date.now() + "-" +
-                    Math.random().toString(36).slice(2, 8),
+            const previous = previousByMember.get(String(member.id));
+
+            return {
+                id: previous
+                    ? previous.id
+                    : "assignment-" + Date.now() + "-" +
+                        Math.random().toString(36).slice(2, 9),
 
                 memberId: member.id,
                 memberName: member.name,
                 memberEmail: member.email || "",
-
                 memberTeam: member.team || "",
-                memberPosition: member.position || "",
 
                 scheduleId: schedule.id,
 
@@ -592,55 +1010,39 @@
 
                 songIds: selectedSongs.map(String),
 
-                musicalPart: member.position || "",
-                status: status,
-                notes: notes
+                // This role belongs to this schedule only.
+                musicalPart: participant.roles.join(" / "),
+
+                // Every member's assignment stores the same lineup.
+                teamLineup: lineup,
+
+                status,
+                notes
             };
-
-            if (editingId) {
-                const index = assignments.findIndex(item =>
-                    String(item.id) === String(editingId)
-                );
-
-                if (index !== -1) {
-                    assignments[index] = assignmentData;
-                    updatedCount++;
-                }
-            } else {
-                assignments.push(assignmentData);
-                createdCount++;
-            }
         });
 
-        if (editingId && updatedCount === 0) {
-            alert("This assignment could not be updated.");
+        assignments = [
+            ...otherAssignments,
+            ...newAssignments
+        ];
+
+        if (!saveAssignments()) {
+            loadData();
             return;
         }
 
-        if (!editingId && createdCount === 0) {
-            alert("No assignments were created. The selected members may already have assignments for this schedule.");
-            return;
-        }
-
-        saveAssignments();
         renderAssignments();
         assignmentModal.hide();
 
-        if (editingId) {
-            showToast("Assignment updated successfully.");
-        } else {
-            let message = `${createdCount} assignment(s) created successfully.`;
-
-            if (skippedCount) {
-                message += ` ${skippedCount} member(s) skipped because they already have an assignment for this schedule.`;
-            }
-
-            showToast(message);
-        }
+        showToast(
+            editingScheduleId
+                ? "Weekly worship lineup updated successfully."
+                : "Weekly worship lineup saved successfully."
+        );
     }
 
     // =========================================
-    // VIEW
+    // VIEW ASSIGNMENT
     // =========================================
 
     function openViewModal(id) {
@@ -654,6 +1056,7 @@
 
         const member = getMember(assignment.memberId);
         const schedule = getSchedule(assignment.scheduleId);
+        const setlist = getSetlist(assignment.setlistId);
 
         $("viewAssignmentMember").textContent =
             member?.name || assignment.memberName || "Unknown Member";
@@ -672,18 +1075,21 @@
             schedule?.location || "Location unavailable";
 
         $("viewAssignmentPart").textContent =
-            member?.position || assignment.memberPosition ||
-            assignment.musicalPart || "Not specified";
+            assignment.musicalPart || "Not assigned";
 
         $("viewAssignmentSetlist").textContent =
-            getSetlist(assignment.setlistId)?.name ||
-            assignment.setlistName || "Previously assigned songs";
+            setlist?.name ||
+            assignment.setlistName ||
+            "Setlist unavailable";
 
         $("viewAssignmentStatus").textContent =
             getAssignmentStatus(assignment);
 
         $("viewAssignmentNotes").textContent =
             assignment.notes || "No additional notes.";
+
+        $("viewAssignmentLineup").innerHTML =
+            renderLineupHTML(assignment.teamLineup);
 
         const assignedSongs = (assignment.songIds || [])
             .map(getSong)
@@ -692,13 +1098,19 @@
         $("viewAssignmentSongs").innerHTML = assignedSongs.length
             ? assignedSongs.map(song => `
                 <div class="border rounded p-2 mb-2">
-                    <div class="fw-semibold">${escapeHTML(song.title)}</div>
+                    <div class="fw-semibold">
+                        ${escapeHTML(song.title)}
+                    </div>
+
                     <div class="small text-muted">
                         ${escapeHTML(song.artist || "Unknown Artist")}
                     </div>
+
                     <div class="small text-muted">
                         Key: ${escapeHTML(song.key || "Not specified")}
-                        ${song.tempo ? ` | Tempo: ${escapeHTML(song.tempo)} BPM` : ""}
+                        ${song.tempo
+                            ? ` | Tempo: ${escapeHTML(song.tempo)} BPM`
+                            : ""}
                     </div>
                 </div>
             `).join("")
@@ -708,7 +1120,7 @@
     }
 
     // =========================================
-    // DELETE
+    // DELETE MEMBER ASSIGNMENT
     // =========================================
 
     function openDeleteModal(id) {
@@ -728,20 +1140,86 @@
         deleteModal.show();
     }
 
+    function removeMemberFromLineup(lineup, memberId) {
+        const updated = normalizeLineup(lineup);
+        const targetId = String(memberId);
+
+        if (String(updated.worshipLeadId) === targetId) {
+            updated.worshipLeadId = "";
+        }
+
+        updated.backupSingerIds =
+            updated.backupSingerIds.filter(id =>
+                String(id) !== targetId
+            );
+
+        INSTRUMENTS.forEach(instrument => {
+            if (
+                String(updated.musicians[instrument]) === targetId
+            ) {
+                updated.musicians[instrument] = "";
+            }
+        });
+
+        return updated;
+    }
+
     function confirmDeleteAssignment() {
         if (selectedDeleteId === null) return;
 
-        assignments = assignments.filter(item =>
+        const target = assignments.find(item =>
+            String(item.id) === String(selectedDeleteId)
+        );
+
+        if (!target) {
+            selectedDeleteId = null;
+            deleteModal.hide();
+            return;
+        }
+
+        const scheduleId = target.scheduleId;
+        const memberId = target.memberId;
+
+        const remainingScheduleAssignments = assignments.filter(item =>
+            String(item.scheduleId) === String(scheduleId) &&
             String(item.id) !== String(selectedDeleteId)
         );
 
-        saveAssignments();
+        const otherAssignments = assignments.filter(item =>
+            String(item.scheduleId) !== String(scheduleId)
+        );
+
+        if (remainingScheduleAssignments.length) {
+            const currentLineup =
+                remainingScheduleAssignments.find(item => item.teamLineup)
+                    ?.teamLineup || createEmptyLineup();
+
+            const updatedLineup = removeMemberFromLineup(
+                currentLineup,
+                memberId
+            );
+
+            remainingScheduleAssignments.forEach(item => {
+                item.teamLineup = updatedLineup;
+            });
+        }
+
+        assignments = [
+            ...otherAssignments,
+            ...remainingScheduleAssignments
+        ];
+
+        if (!saveAssignments()) {
+            loadData();
+            return;
+        }
+
         renderAssignments();
 
         selectedDeleteId = null;
         deleteModal.hide();
 
-        showToast("Assignment deleted successfully.");
+        showToast("Member assignment deleted.");
     }
 
     // =========================================
@@ -749,37 +1227,69 @@
     // =========================================
 
     function initializeEvents() {
-        $("addAssignmentBtn").addEventListener("click", openCreateModal);
+        $("addAssignmentBtn").addEventListener(
+            "click",
+            openCreateModal
+        );
 
-        form.addEventListener("submit", handleSaveAssignment);
+        form.addEventListener(
+            "submit",
+            handleSaveAssignment
+        );
 
         scheduleSelect.addEventListener("change", function () {
             populateSetlists();
+
+            const existingLineup = getScheduleLineup(this.value);
+            populateLineupSelects(existingLineup);
+
             statusSelect.value = getInitialStatus(this.value);
         });
 
-        setlistSelect.addEventListener("change", renderSetlistPreview);
+        setlistSelect.addEventListener(
+            "change",
+            renderSetlistPreview
+        );
 
-        searchInput.addEventListener("input", renderAssignments);
-        statusFilter.addEventListener("change", renderAssignments);
+        searchInput.addEventListener(
+            "input",
+            renderAssignments
+        );
 
-        $("confirmDeleteAssignmentBtn")
-            .addEventListener("click", confirmDeleteAssignment);
+        statusFilter.addEventListener(
+            "change",
+            renderAssignments
+        );
+
+        $("confirmDeleteAssignmentBtn").addEventListener(
+            "click",
+            confirmDeleteAssignment
+        );
 
         tableBody.addEventListener("click", function (event) {
             const button = event.target.closest("button[data-action]");
+
             if (!button) return;
 
             const id = button.dataset.id;
 
-            if (button.dataset.action === "view") openViewModal(id);
-            if (button.dataset.action === "edit") openEditModal(id);
-            if (button.dataset.action === "delete") openDeleteModal(id);
+            if (button.dataset.action === "view") {
+                openViewModal(id);
+            }
+
+            if (button.dataset.action === "edit") {
+                openEditModal(id);
+            }
+
+            if (button.dataset.action === "delete") {
+                openDeleteModal(id);
+            }
         });
 
-        $("assignmentModal").addEventListener("hidden.bs.modal", function () {
-            resetForm();
-        });
+        $("assignmentModal").addEventListener(
+            "hidden.bs.modal",
+            resetForm
+        );
     }
 
     // =========================================
@@ -793,7 +1303,7 @@
         }
 
         try {
-            currentUser = await WorshipHubAuth.getIdentity();
+            currentUser = await window.WorshipHubAuth.getIdentity();
 
             if (!currentUser) {
                 window.location.href = "index.html";
@@ -808,7 +1318,15 @@
                 } else {
                     window.location.href = "index.html";
                 }
+
                 return;
+            }
+
+            const userEmail = $("userEmail");
+
+            if (userEmail) {
+                userEmail.textContent =
+                    currentUser.email || currentUser.name || "Admin";
             }
 
             assignmentModal = bootstrap.Modal.getOrCreateInstance(
@@ -828,14 +1346,15 @@
             );
 
             loadData();
-            populateMembers();
+
             populateSchedules();
             populateSetlists();
+            populateLineupSelects();
 
             initializeEvents();
             renderAssignments();
 
-            console.log("WorshipHub Assignment Management loaded.");
+            console.log("WorshipHub Weekly Team Assignments loaded.");
 
         } catch (error) {
             console.error("Assignment Management Error:", error);

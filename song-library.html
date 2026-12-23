@@ -62,8 +62,8 @@
             </a>
 
             <a href="notifications.html" class="sidebar-link">
-                <i class="bi bi-bell"></i>
-                <span>Notifications</span>
+                <i class="bi bi-megaphone"></i>
+                <span>Manage Notifications</span>
             </a>
 
             <a href="members-teams.html" class="sidebar-link admin-only d-none">
@@ -115,7 +115,6 @@
 
             <div class="topbar-heading-group">
 
-                <!-- MOBILE HAMBURGER BUTTON -->
                 <button
                     type="button"
                     class="mobile-sidebar-toggle"
@@ -181,11 +180,8 @@
             <!-- STATISTICS -->
             <div class="row g-3 mb-4">
 
-                <!-- TOTAL SONGS -->
                 <div class="col-md-4">
-
                     <div class="dashboard-stat-card">
-
                         <div class="d-flex justify-content-between align-items-center">
 
                             <div>
@@ -199,17 +195,11 @@
                             </div>
 
                         </div>
-
                     </div>
-
                 </div>
 
-
-                <!-- PRAISE SONGS -->
                 <div class="col-md-4">
-
                     <div class="dashboard-stat-card">
-
                         <div class="d-flex justify-content-between align-items-center">
 
                             <div>
@@ -223,17 +213,11 @@
                             </div>
 
                         </div>
-
                     </div>
-
                 </div>
 
-
-                <!-- WORSHIP SONGS -->
                 <div class="col-md-4">
-
                     <div class="dashboard-stat-card">
-
                         <div class="d-flex justify-content-between align-items-center">
 
                             <div>
@@ -247,9 +231,7 @@
                             </div>
 
                         </div>
-
                     </div>
-
                 </div>
 
             </div>
@@ -259,14 +241,12 @@
             <div class="dashboard-panel">
 
                 <div class="panel-heading">
-
                     <div>
                         <h5>All Songs</h5>
                         <p id="songTableDescription">
                             Browse the worship music collection.
                         </p>
                     </div>
-
                 </div>
 
 
@@ -369,7 +349,8 @@
                     <button
                         type="button"
                         class="btn-close"
-                        data-bs-dismiss="modal">
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
                     </button>
 
                 </div>
@@ -544,6 +525,8 @@
 
                         </div>
 
+                        <!-- YouTube URL field is added by song-library.js -->
+
                     </div>
 
                 </div>
@@ -622,7 +605,8 @@
                             <button
                                 type="button"
                                 class="btn btn-dark"
-                                data-bs-dismiss="modal">
+                                data-bs-dismiss="modal"
+                                aria-label="Close viewer">
                                 <i class="bi bi-x-lg"></i>
                             </button>
 
@@ -668,7 +652,8 @@
                 <button
                     type="button"
                     class="btn-close"
-                    data-bs-dismiss="modal">
+                    data-bs-dismiss="modal"
+                    aria-label="Close">
                 </button>
 
             </div>

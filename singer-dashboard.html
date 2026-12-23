@@ -75,6 +75,7 @@
     <!-- MAIN -->
     <div class="dashboard-main">
 
+        <!-- TOPBAR -->
         <header class="dashboard-topbar">
 
             <div class="topbar-heading-group">
@@ -112,8 +113,10 @@
 
         </header>
 
+        <!-- DASHBOARD CONTENT -->
         <main class="dashboard-content">
 
+            <!-- OVERVIEW -->
             <div class="mb-4">
                 <h2 class="mb-1">Overview</h2>
                 <p class="text-muted mb-0">
@@ -124,63 +127,80 @@
             <!-- STATISTICS -->
             <div class="row g-3 mb-4">
 
+                <!-- MY ASSIGNMENTS -->
                 <div class="col-md-4">
                     <div class="dashboard-stat-card">
+
                         <div class="d-flex justify-content-between align-items-center">
+
                             <div>
-                                <p>My Assignments</p>
-                                <h3 id="totalAssignments">0</h3>
+                                <p class="mb-1">My Assignments</p>
+                                <h3 class="mb-1 lh-1" id="totalAssignments">0</h3>
                                 <small class="text-muted">Assigned services</small>
                             </div>
 
                             <div class="stat-icon orange">
                                 <i class="bi bi-person-check"></i>
                             </div>
+
                         </div>
+
                     </div>
                 </div>
 
+                <!-- UPCOMING -->
                 <div class="col-md-4">
                     <div class="dashboard-stat-card">
+
                         <div class="d-flex justify-content-between align-items-center">
+
                             <div>
-                                <p>Upcoming</p>
-                                <h3 id="upcomingAssignments">0</h3>
+                                <p class="mb-1">Upcoming</p>
+                                <h3 class="mb-1 lh-1" id="upcomingAssignments">0</h3>
                                 <small class="text-muted">Upcoming services</small>
                             </div>
 
                             <div class="stat-icon teal">
                                 <i class="bi bi-calendar-event"></i>
                             </div>
+
                         </div>
+
                     </div>
                 </div>
 
+                <!-- SONG LIBRARY -->
                 <div class="col-md-4">
                     <div class="dashboard-stat-card">
+
                         <div class="d-flex justify-content-between align-items-center">
+
                             <div>
-                                <p>Song Library</p>
-                                <h3 id="songCount">0</h3>
+                                <p class="mb-1">Song Library</p>
+                                <h3 class="mb-1 lh-1" id="songCount">0</h3>
                                 <small class="text-muted">Available songs</small>
                             </div>
 
                             <div class="stat-icon purple">
                                 <i class="bi bi-music-note-list"></i>
                             </div>
+
                         </div>
+
                     </div>
                 </div>
 
             </div>
 
+            <!-- UPCOMING ASSIGNMENTS - FULL WIDTH -->
             <div class="row g-4">
 
-                <!-- UPCOMING ASSIGNMENTS -->
-                <div class="col-lg-8">
+                <div class="col-12">
+
                     <div class="dashboard-panel h-100">
 
                         <div class="panel-heading">
+
                             <div>
                                 <h5>Upcoming Assignments</h5>
                                 <p>Your upcoming services and singing positions.</p>
@@ -189,9 +209,11 @@
                             <a href="singer-assignments.html" class="panel-link">
                                 View All
                             </a>
+
                         </div>
 
                         <div class="table-responsive">
+
                             <table class="table dashboard-table align-middle">
 
                                 <thead>
@@ -206,82 +228,21 @@
                                 <tbody id="assignmentsTableBody"></tbody>
 
                             </table>
+
                         </div>
 
                         <div id="emptyAssignments" class="text-center py-4">
+
                             <i class="bi bi-calendar-event fs-2 text-muted"></i>
+
                             <p class="text-muted mb-0 mt-2">
                                 No upcoming assignments yet.
                             </p>
-                        </div>
-
-                    </div>
-                </div>
-
-                <!-- QUICK ACTIONS -->
-                <div class="col-lg-4">
-                    <div class="dashboard-panel h-100">
-
-                        <div class="panel-heading">
-                            <div>
-                                <h5>Quick Actions</h5>
-                                <p>Jump to what you need.</p>
-                            </div>
-                        </div>
-
-                        <div class="activity-list">
-
-                            <a href="singer-assignments.html"
-                               class="activity-item text-decoration-none text-reset">
-
-                                <div class="activity-icon orange">
-                                    <i class="bi bi-person-check"></i>
-                                </div>
-
-                                <div>
-                                    <strong>My Assignments</strong>
-                                    <small class="text-muted">
-                                        View services and assigned songs
-                                    </small>
-                                </div>
-
-                            </a>
-
-                            <a href="song-library.html"
-                               class="activity-item text-decoration-none text-reset">
-
-                                <div class="activity-icon purple">
-                                    <i class="bi bi-music-note-list"></i>
-                                </div>
-
-                                <div>
-                                    <strong>Song Library</strong>
-                                    <small class="text-muted">
-                                        Browse song lyrics
-                                    </small>
-                                </div>
-
-                            </a>
-
-                            <a href="notifications.html"
-                               class="activity-item text-decoration-none text-reset">
-
-                                <div class="activity-icon teal">
-                                    <i class="bi bi-bell"></i>
-                                </div>
-
-                                <div>
-                                    <strong>Notifications</strong>
-                                    <small class="text-muted">
-                                        See your latest updates
-                                    </small>
-                                </div>
-
-                            </a>
 
                         </div>
 
                     </div>
+
                 </div>
 
             </div>
