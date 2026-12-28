@@ -3,15 +3,29 @@
    WORSHIPHUB - SONG LIBRARY
    Admin, Musician and Singer
    Full-Screen Solo Song Viewer
-   Separate Lyrics and Chord Content
-   Musician Automatic Chord Transposition
+   Unified Song Content Editor
+   Automatic Chord / Lyrics Separation
+   Button-Based Display Mode
+   Musician and Singer Chord Transposition
    Admin YouTube Link Checker
-========================================= */
+   YouTube Embedded Song Viewer
+   Demo Mode - LocalStorage
+   ========================================= */
 
 (function () {
     "use strict";
 
+    // =========================================
+    // STORAGE
+    // =========================================
+
     const STORAGE_KEY = "worshiphub_songs";
+    const FONT_SIZE_KEY = "worshiphub_song_font_size";
+    const SINGER_FONT_SIZE_KEY = "worshiphub_singer_lyrics_font_size";
+
+    // =========================================
+    // MUSICAL NOTES
+    // =========================================
 
     const SHARP_NOTES = [
         "C", "C#", "D", "D#", "E", "F",
@@ -25,24 +39,48 @@
 
     const FLAT_KEYS = ["F", "Bb", "Eb", "Ab", "Db", "Gb"];
 
+    const KEY_OPTIONS = [
+        ["C", "C"],
+        ["Db", "C# / Db"],
+        ["D", "D"],
+        ["Eb", "D# / Eb"],
+        ["E", "E"],
+        ["F", "F"],
+        ["Gb", "F# / Gb"],
+        ["G", "G"],
+        ["Ab", "G# / Ab"],
+        ["A", "A"],
+        ["Bb", "A# / Bb"],
+        ["B", "B"]
+    ];
+
+    // =========================================
+    // APPLICATION STATE
+    // =========================================
+
     let currentUser = null;
+
     let isAdmin = false;
     let isSinger = false;
     let isMusician = false;
 
     let songToDelete = null;
-    let soloSongFontSize = 1.15;
     let currentViewedSong = null;
 
+    let soloSongFontSize = 1.15;
+    let displayMode = "lyrics";
+
+    let displayModeControls = null;
+    let transposeControls = null;
     let transposeSelector = null;
     let displayKeyElement = null;
 
+    // YouTube state
     let youtubeInput = null;
     let youtubeStatus = null;
     let youtubePreviewContainer = null;
     let youtubePreviewPlayer = null;
     let youtubeCheckToken = 0;
-
     let youtubeApiPromise = null;
 
     // =========================================
@@ -72,9 +110,10 @@
     const songCategory = document.getElementById("songCategory");
     const songKey = document.getElementById("songKey");
     const songTempo = document.getElementById("songTempo");
-    const songLyrics = document.getElementById("songLyrics");
+
+    const songContent = document.getElementById("songContent");
+    const songContentHelp = document.getElementById("songContentHelp");
     const songLink = document.getElementById("songLink");
-    const chordContent = document.getElementById("chordContent");
 
     const songModalTitle = document.getElementById("songModalTitle");
     const saveSongBtn = document.getElementById("saveSongBtn");
@@ -106,29 +145,173 @@
         : null;
 
     // =========================================
-    // HELPERS
+    // GENERAL HELPERS
     // =========================================
-
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, function (character) {
-            const characters = {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            };
-
-            return characters[character];
-        });
-    }
 
     function getElement(id) {
         return document.getElementById(id);
     }
 
+    function setText(id, value) {
+        const element = getElement(id);
+        if (element) element.textContent = value;
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, character => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[character]);
+    }
+
     function generateSongId() {
-        return "song-" + Date.now() + "-" + Math.floor(Math.random() * 10000);
+        return "song-" + Date.now() + "-" +
+            Math.floor(Math.random() * 10000);
+    }
+
+    function trimBlankLines(value) {
+        return String(value || "")
+            .replace(/\r/g, "")
+            .replace(/^\s*\n+/, "")
+            .trimEnd();
+    }
+
+    // =========================================
+    // SONG CONTENT EDITOR
+    // =========================================
+
+    function updateSongContentHelp() {
+        if (!songContent) return;
+
+        songContent.placeholder =
+            "[Verse I]\n" +
+            "     A\n" +
+            "I'll praise in the valley\n" +
+            "D             A\n" +
+            "Praise on the mountain";
+
+        if (songContentHelp) {
+            songContentHelp.textContent =
+                "Paste the complete song sheet. Chord lines are detected automatically.";
+        }
+    }
+
+    // =========================================
+    // CHORD DETECTION
+    // =========================================
+
+    const LABEL =
+        /^\s*(\[[^\]]+\]|(?:intro|outro|interlude|instrumental|verse|chorus|bridge|pre-chorus|tag|ending|refrain)[^:\n]*:)\s*$/i;
+
+    const CHORD_TOKEN_PATTERN =
+        /^(?:[A-G](?:#|b)?(?:maj(?:7|9|11|13)?|m(?:aj)?(?:7|9|11|13)?|min(?:7|9|11|13)?|m7b5|min7b5|dim7|dim|aug|sus2|sus4|sus|add\d+|7sus4|7|9|11|13|6|5)?(?:\([#b]?\d+\))?(?:\/[A-G](?:#|b)?)?|N\.?C\.?)$/i;
+
+    function isChordToken(token) {
+        return CHORD_TOKEN_PATTERN.test(String(token || "").trim());
+    }
+
+    function isChordOnlyLine(line) {
+        const original = String(line || "");
+
+        if (LABEL.test(original.trim())) return false;
+
+        const cleaned = original.trim();
+        if (!cleaned) return false;
+
+        const tokens = cleaned.split(/[\s|]+/).filter(Boolean);
+        if (!tokens.length) return false;
+
+        const filler = /^(-+|\.+|%|\(?x\d+\)?|\d+x)$/i;
+        const hasChord = tokens.some(isChordToken);
+
+        return hasChord && tokens.every(token =>
+            isChordToken(token) || filler.test(token)
+        );
+    }
+
+    function extractLyricsFromChordSheet(content) {
+        const result = [];
+
+        String(content || "")
+            .replace(/\r/g, "")
+            .split("\n")
+            .forEach(line => {
+                if (!isChordOnlyLine(line)) {
+                    result.push(line.trim());
+                }
+            });
+
+        return trimBlankLines(result.join("\n"));
+    }
+
+    function getSongContentForEditor(song) {
+        return {
+            content: song.chordContent || song.lyrics || ""
+        };
+    }
+
+    function getSongContentForSaving() {
+        const content = trimBlankLines(
+            songContent ? songContent.value : ""
+        );
+
+        const hasChords = content
+            .split(/\r?\n/)
+            .some(isChordOnlyLine);
+
+        return {
+            contentFormat: hasChords
+                ? "lyrics-with-chords"
+                : "lyrics-only",
+
+            lyrics: hasChords
+                ? extractLyricsFromChordSheet(content)
+                : content,
+
+            chordContent: hasChords ? content : ""
+        };
+    }
+
+    function getChordContent(song) {
+        if (!song) return "";
+
+        if (song.chordContent && song.chordContent.trim()) {
+            return song.chordContent;
+        }
+
+        if (
+            song.lyrics &&
+            song.lyrics.trim() &&
+            song.lyrics.split(/\r?\n/).some(isChordOnlyLine)
+        ) {
+            return song.lyrics;
+        }
+
+        return "";
+    }
+
+    function getLyricsContent(song) {
+        if (!song) return "";
+
+        const chordContent = getChordContent(song);
+
+        if (song.lyrics && song.lyrics.trim()) {
+            if (
+                song.lyrics === chordContent &&
+                chordContent.split(/\r?\n/).some(isChordOnlyLine)
+            ) {
+                return extractLyricsFromChordSheet(chordContent);
+            }
+
+            return song.lyrics;
+        }
+
+        return chordContent
+            ? extractLyricsFromChordSheet(chordContent)
+            : "";
     }
 
     // =========================================
@@ -140,7 +323,10 @@
 
         try {
             const url = new URL(String(value).trim());
-            const host = url.hostname.toLowerCase().replace(/^www\./, "");
+
+            const host = url.hostname
+                .toLowerCase()
+                .replace(/^www\./, "");
 
             const allowedHosts = [
                 "youtube.com",
@@ -150,9 +336,7 @@
                 "youtu.be"
             ];
 
-            if (!allowedHosts.includes(host)) {
-                return null;
-            }
+            if (!allowedHosts.includes(host)) return null;
 
             let videoId = "";
 
@@ -163,16 +347,9 @@
             } else {
                 const parts = url.pathname.split("/").filter(Boolean);
 
-                const supportedPaths = [
-                    "embed",
-                    "shorts",
-                    "live",
-                    "v"
-                ];
-
                 if (
                     parts.length >= 2 &&
-                    supportedPaths.includes(parts[0])
+                    ["embed", "shorts", "live", "v"].includes(parts[0])
                 ) {
                     videoId = parts[1];
                 }
@@ -187,23 +364,24 @@
         }
     }
 
+    // =========================================
+    // YOUTUBE IFRAME API
+    // =========================================
+
     function loadYouTubeAPI() {
         if (window.YT && window.YT.Player) {
             return Promise.resolve();
         }
 
-        if (youtubeApiPromise) {
-            return youtubeApiPromise;
-        }
+        if (youtubeApiPromise) return youtubeApiPromise;
 
-        youtubeApiPromise = new Promise(function (resolve, reject) {
+        youtubeApiPromise = new Promise((resolve, reject) => {
             const previousCallback = window.onYouTubeIframeAPIReady;
 
             window.onYouTubeIframeAPIReady = function () {
                 if (typeof previousCallback === "function") {
                     previousCallback();
                 }
-
                 resolve();
             };
 
@@ -254,20 +432,23 @@
 
         wrapper.innerHTML = `
             <label for="songYoutubeUrl" class="form-label fw-semibold">
+                <i class="bi bi-youtube text-danger me-1"></i>
                 YouTube Video URL
+                <span class="text-muted fw-normal">(Optional)</span>
             </label>
 
-            <div class="input-group">
+            <div class="youtube-link-controls">
                 <input
                     type="url"
                     class="form-control"
                     id="songYoutubeUrl"
                     placeholder="https://www.youtube.com/watch?v=..."
+                    aria-label="YouTube video URL"
                 >
 
                 <button
                     type="button"
-                    class="btn btn-outline-danger"
+                    class="btn btn-outline-danger youtube-check-btn"
                     id="checkYouTubeBtn"
                 >
                     <i class="bi bi-youtube me-1"></i>
@@ -275,9 +456,8 @@
                 </button>
             </div>
 
-            <div class="form-text">
-                Paste the YouTube link and check whether the video is available
-                and can be embedded before saving.
+            <div class="form-text mt-2">
+                Check whether the video is available and allows embedding before saving.
             </div>
 
             <div
@@ -289,14 +469,8 @@
                 No YouTube link checked yet.
             </div>
 
-            <div
-                id="youtubePreviewContainer"
-                class="mt-3 d-none"
-            >
-                <div class="fw-semibold small mb-2">
-                    YouTube Preview
-                </div>
-
+            <div id="youtubePreviewContainer" class="mt-3 d-none">
+                <div class="fw-semibold small mb-2">YouTube Preview</div>
                 <div class="ratio ratio-16x9">
                     <div id="youtubePreviewPlayer"></div>
                 </div>
@@ -314,6 +488,7 @@
 
         youtubeInput.addEventListener("input", function () {
             youtubeCheckToken++;
+            resetYouTubeCheckButton();
             destroyYouTubePreview();
 
             setYouTubeStatus(
@@ -335,6 +510,15 @@
         youtubeStatus.textContent = message;
     }
 
+    function resetYouTubeCheckButton() {
+        const button = getElement("checkYouTubeBtn");
+        if (!button) return;
+
+        button.disabled = false;
+        button.innerHTML =
+            '<i class="bi bi-youtube me-1"></i> Check Link';
+    }
+
     function destroyYouTubePreview() {
         if (youtubePreviewPlayer) {
             try {
@@ -348,9 +532,7 @@
 
         const playerContainer = getElement("youtubePreviewPlayer");
 
-        if (playerContainer) {
-            playerContainer.innerHTML = "";
-        }
+        if (playerContainer) playerContainer.innerHTML = "";
 
         if (youtubePreviewContainer) {
             youtubePreviewContainer.classList.add("d-none");
@@ -385,12 +567,13 @@
         const token = ++youtubeCheckToken;
         const button = getElement("checkYouTubeBtn");
 
-        button.disabled = true;
-        button.innerHTML = `
-            <span class="spinner-border spinner-border-sm me-1"
-                aria-hidden="true"></span>
-            Checking...
-        `;
+        if (button) {
+            button.disabled = true;
+            button.innerHTML = `
+                <span class="spinner-border spinner-border-sm me-1"></span>
+                Checking...
+            `;
+        }
 
         destroyYouTubePreview();
 
@@ -415,8 +598,7 @@
 
                     playerVars: {
                         playsinline: 1,
-                        rel: 0,
-                        enablejsapi: 1
+                        rel: 0
                     },
 
                     events: {
@@ -429,7 +611,7 @@
                             event.target.cueVideoById(videoId);
 
                             setYouTubeStatus(
-                                "Video loaded. Embedding appears to be allowed. You can preview it below.",
+                                "Video loaded. Embedding appears to be allowed.",
                                 "text-success"
                             );
                         },
@@ -437,35 +619,18 @@
                         onError: function (event) {
                             if (token !== youtubeCheckToken) return;
 
-                            const errorCode = event.data;
+                            const messages = {
+                                100: "Video unavailable, deleted, or private.",
+                                101: "Embedding is not allowed for this video.",
+                                150: "Embedding is not allowed for this video.",
+                                2: "Invalid video ID."
+                            };
 
-                            if (errorCode === 100) {
-                                setYouTubeStatus(
-                                    "Video unavailable, deleted, or private. Please replace the link.",
-                                    "text-danger"
-                                );
-
-                            } else if (
-                                errorCode === 101 ||
-                                errorCode === 150
-                            ) {
-                                setYouTubeStatus(
-                                    "Embedding is not allowed for this video. Please use another YouTube link.",
-                                    "text-danger"
-                                );
-
-                            } else if (errorCode === 2) {
-                                setYouTubeStatus(
-                                    "Invalid video ID. Please check the URL.",
-                                    "text-danger"
-                                );
-
-                            } else {
-                                setYouTubeStatus(
-                                    "YouTube returned an error. The video could not be verified.",
-                                    "text-warning"
-                                );
-                            }
+                            setYouTubeStatus(
+                                messages[event.data] ||
+                                "YouTube returned an error. The video could not be verified.",
+                                "text-danger"
+                            );
                         }
                     }
                 }
@@ -483,45 +648,32 @@
 
         } finally {
             if (token === youtubeCheckToken) {
-                button.disabled = false;
-                button.innerHTML = `
-                    <i class="bi bi-youtube me-1"></i>
-                    Check Link
-                `;
+                resetYouTubeCheckButton();
             }
         }
     }
 
     // =========================================
-    // CHORD TRANSPOSITION ENGINE
+    // CHORD TRANSPOSITION
     // =========================================
 
     function getNoteIndex(note) {
-        const normalized = String(note || "").trim();
-
         const noteMap = {
-            "C": 0,
-            "B#": 0,
-            "C#": 1,
-            "Db": 1,
+            "C": 0, "B#": 0,
+            "C#": 1, "Db": 1,
             "D": 2,
-            "D#": 3,
-            "Eb": 3,
-            "E": 4,
-            "Fb": 4,
-            "E#": 5,
-            "F": 5,
-            "F#": 6,
-            "Gb": 6,
+            "D#": 3, "Eb": 3,
+            "E": 4, "Fb": 4,
+            "E#": 5, "F": 5,
+            "F#": 6, "Gb": 6,
             "G": 7,
-            "G#": 8,
-            "Ab": 8,
+            "G#": 8, "Ab": 8,
             "A": 9,
-            "A#": 10,
-            "Bb": 10,
-            "B": 11,
-            "Cb": 11
+            "A#": 10, "Bb": 10,
+            "B": 11, "Cb": 11
         };
+
+        const normalized = String(note || "").trim();
 
         return Object.prototype.hasOwnProperty.call(noteMap, normalized)
             ? noteMap[normalized]
@@ -530,176 +682,325 @@
 
     function getNoteName(index, targetKey) {
         const normalizedIndex = ((index % 12) + 12) % 12;
-        const useFlats = FLAT_KEYS.includes(targetKey);
 
-        return useFlats
+        return FLAT_KEYS.includes(targetKey)
             ? FLAT_NOTES[normalizedIndex]
             : SHARP_NOTES[normalizedIndex];
     }
 
+    function toSelectorKey(key) {
+        const match = String(key || "")
+            .trim()
+            .match(/^[A-G](?:#|b)?/i);
+
+        if (!match) return "C";
+
+        const index = getNoteIndex(match[0]);
+
+        return index < 0 ? "C" : FLAT_NOTES[index];
+    }
+
+    function transposeChordToken(token, steps, targetKey) {
+        if (!isChordToken(token) || /^N\.?C\.?$/i.test(token)) {
+            return token;
+        }
+
+        const match = token.match(
+            /^([A-G](?:#|b)?)(.*?)(?:\/([A-G](?:#|b)?))?$/i
+        );
+
+        if (!match) return token;
+
+        const root = match[1];
+        const suffix = match[2] || "";
+        const bass = match[3] || "";
+
+        const rootIndex = getNoteIndex(root);
+        if (rootIndex < 0) return token;
+
+        const newRoot = getNoteName(rootIndex + steps, targetKey);
+
+        let newBass = "";
+
+        if (bass) {
+            const bassIndex = getNoteIndex(bass);
+            if (bassIndex < 0) return token;
+
+            newBass = "/" + getNoteName(
+                bassIndex + steps,
+                targetKey
+            );
+        }
+
+        return newRoot + suffix + newBass;
+    }
+
     function transposeChordText(content, originalKey, targetKey) {
-        const originalIndex = getNoteIndex(originalKey);
+        const originalIndex = getNoteIndex(toSelectorKey(originalKey));
         const targetIndex = getNoteIndex(targetKey);
 
-        if (originalIndex < 0 || targetIndex < 0) {
-            return content;
+        if (originalIndex < 0 || targetIndex < 0) return content;
+
+        const steps = (targetIndex - originalIndex + 12) % 12;
+
+        if (steps === 0) return content;
+
+        return String(content || "")
+            .replace(/\r/g, "")
+            .split("\n")
+            .map(function (line) {
+                if (!isChordOnlyLine(line)) return line;
+
+                // Preserve original spacing and chord alignment.
+                return line.replace(/[^\s|]+/g, function (token) {
+                    return transposeChordToken(token, steps, targetKey);
+                });
+            })
+            .join("\n");
+    }
+
+    // =========================================
+    // SONG DISPLAY MODE BUTTONS
+    // =========================================
+
+    function createDisplayModeControls() {
+        if (isAdmin || displayModeControls || !soloSongContent) return;
+
+        const soloSongBody = soloSongContent.closest(".solo-song-body");
+
+        if (!soloSongBody) {
+            console.error("Song viewer body was not found.");
+            return;
         }
 
-        const semitoneDifference =
-            (targetIndex - originalIndex + 12) % 12;
+        displayModeControls = document.createElement("div");
 
-        if (semitoneDifference === 0) {
-            return content;
-        }
+        displayModeControls.id = "songLibraryDisplayModeControls";
+        displayModeControls.className =
+            "container-fluid px-3 py-3 border-bottom bg-light";
 
-        const chordPattern =
-            /(^|[^A-Za-z0-9])([A-G](?:#|b)?)(maj7|maj9|maj|min7b5|m7b5|min7|min9|min|m7|m9|m|dim7|dim|aug|sus2|sus4|sus|add9|7sus4|7|9|11|13|6|5)?(\/([A-G](?:#|b)?))?(?=$|[^A-Za-z0-9])/g;
+        displayModeControls.innerHTML = `
+            <div class="d-flex flex-wrap align-items-center gap-3">
+                <span class="small fw-semibold">Song Display:</span>
 
-        return String(content).replace(
-            chordPattern,
-            function (match, prefix, root, quality, slashPart, bass) {
-                const rootIndex = getNoteIndex(root);
+                <div
+                    class="btn-group btn-group-sm"
+                    role="group"
+                    aria-label="Song display mode"
+                >
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        id="songLibraryLyricsButton"
+                        data-display-mode="lyrics"
+                    >
+                        <i class="bi bi-file-text me-1"></i>
+                        Lyrics Only
+                    </button>
 
-                if (rootIndex < 0) return match;
+                    <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        id="songLibraryChordsButton"
+                        data-display-mode="chords"
+                    >
+                        <i class="bi bi-music-note-list me-1"></i>
+                        Lyrics with Chords
+                    </button>
+                </div>
+            </div>
+        `;
 
-                const transposedRoot = getNoteName(
-                    rootIndex + semitoneDifference,
-                    targetKey
+        soloSongBody.insertBefore(
+            displayModeControls,
+            soloSongBody.firstChild
+        );
+
+        displayModeControls
+            .querySelectorAll("[data-display-mode]")
+            .forEach(button => {
+                button.addEventListener("click", function () {
+                    if (!currentViewedSong) return;
+
+                    displayMode = button.dataset.displayMode;
+
+                    updateDisplayModeButtons();
+                    updateTransposeVisibility();
+                    renderCurrentSongContent();
+                });
+            });
+    }
+
+    function updateDisplayModeButtons() {
+        if (!displayModeControls) return;
+
+        displayModeControls
+            .querySelectorAll("[data-display-mode]")
+            .forEach(button => {
+                const active =
+                    button.dataset.displayMode === displayMode;
+
+                button.classList.toggle("btn-primary", active);
+                button.classList.toggle(
+                    "btn-outline-secondary",
+                    !active
                 );
 
-                let transposedBass = "";
-
-                if (bass) {
-                    const bassIndex = getNoteIndex(bass);
-
-                    if (bassIndex >= 0) {
-                        transposedBass =
-                            "/" + getNoteName(
-                                bassIndex + semitoneDifference,
-                                targetKey
-                            );
-                    }
-                }
-
-                return prefix +
-                    transposedRoot +
-                    (quality || "") +
-                    transposedBass;
-            }
-        );
+                button.setAttribute(
+                    "aria-pressed",
+                    active ? "true" : "false"
+                );
+            });
     }
 
     // =========================================
     // TRANSPOSITION VIEWER CONTROLS
+    // BOTH MUSICIAN AND SINGER
     // =========================================
 
     function createTranspositionControls() {
-        if (!isMusician || transposeSelector) return;
+        if (isAdmin || transposeControls || !soloSongContent) return;
 
         const soloSongBody = soloSongContent.closest(".solo-song-body");
 
-        if (!soloSongBody) return;
+        if (!soloSongBody) {
+            console.error("Song viewer body was not found.");
+            return;
+        }
 
-        const controls = document.createElement("div");
+        transposeControls = document.createElement("div");
 
-        controls.id = "songLibraryTransposeControls";
-        controls.className = "container-fluid px-3 py-3 border-bottom bg-light";
+        transposeControls.id = "songLibraryTransposeControls";
+        transposeControls.className =
+            "container-fluid px-3 py-3 border-bottom bg-light";
 
-        controls.innerHTML = `
+        const optionsHTML = KEY_OPTIONS.map(option => `
+            <option value="${option[0]}">${option[1]}</option>
+        `).join("");
+
+        transposeControls.innerHTML = `
             <div class="row g-2 align-items-end">
 
                 <div class="col-12 col-sm-5 col-md-4">
-                    <label for="songLibraryTransposeKey"
-                        class="form-label small fw-semibold mb-1">
+                    <label
+                        for="songLibraryTransposeKey"
+                        class="form-label small fw-semibold mb-1"
+                    >
+                        <i class="bi bi-music-note me-1"></i>
                         Change Song Key
                     </label>
 
-                    <select class="form-select form-select-sm"
-                        id="songLibraryTransposeKey">
-                        <option value="C">C</option>
-                        <option value="C#">C# / Db</option>
-                        <option value="D">D</option>
-                        <option value="D#">D# / Eb</option>
-                        <option value="E">E</option>
-                        <option value="F">F</option>
-                        <option value="F#">F# / Gb</option>
-                        <option value="G">G</option>
-                        <option value="G#">G# / Ab</option>
-                        <option value="A">A</option>
-                        <option value="A#">A# / Bb</option>
-                        <option value="B">B</option>
+                    <select
+                        class="form-select form-select-sm"
+                        id="songLibraryTransposeKey"
+                    >
+                        ${optionsHTML}
                     </select>
                 </div>
 
                 <div class="col-auto">
-                    <button type="button"
+                    <button
+                        type="button"
                         class="btn btn-sm btn-outline-secondary"
-                        id="songLibraryResetKey">
+                        id="songLibraryResetKey"
+                    >
                         <i class="bi bi-arrow-counterclockwise me-1"></i>
                         Original Key
                     </button>
                 </div>
 
                 <div class="col-12">
-                    <small class="text-muted">
-                        Changing the key only changes the displayed chords.
-                        The original song arrangement remains unchanged.
-                    </small>
+                    <small
+                        class="text-muted"
+                        id="songLibraryDisplayKey"
+                    ></small>
                 </div>
 
             </div>
         `;
 
-        soloSongBody.insertBefore(controls, soloSongBody.firstChild);
+        if (
+            displayModeControls &&
+            displayModeControls.parentElement === soloSongBody
+        ) {
+            displayModeControls.insertAdjacentElement(
+                "afterend",
+                transposeControls
+            );
+        } else {
+            soloSongBody.insertBefore(
+                transposeControls,
+                soloSongBody.firstChild
+            );
+        }
 
-        transposeSelector = document.getElementById(
-            "songLibraryTransposeKey"
-        );
+        transposeSelector = getElement("songLibraryTransposeKey");
+        displayKeyElement = getElement("songLibraryDisplayKey");
 
-        displayKeyElement = document.createElement("span");
-        displayKeyElement.id = "songLibraryDisplayKey";
-        displayKeyElement.className = "d-block small text-muted mt-2";
+        if (transposeSelector) {
+            transposeSelector.addEventListener("change", function () {
+                renderCurrentSongContent();
+            });
+        }
 
-        controls.querySelector(".row").appendChild(displayKeyElement);
+        const resetButton = getElement("songLibraryResetKey");
 
-        transposeSelector.addEventListener("change", renderTransposedSong);
+        if (resetButton) {
+            resetButton.addEventListener("click", function () {
+                if (!currentViewedSong || !transposeSelector) return;
 
-        document.getElementById("songLibraryResetKey").addEventListener(
-            "click",
-            function () {
-                if (!currentViewedSong) return;
+                transposeSelector.value = toSelectorKey(
+                    currentViewedSong.key
+                );
 
-                transposeSelector.value = currentViewedSong.key || "C";
-                renderTransposedSong();
-            }
-        );
+                renderCurrentSongContent();
+            });
+        }
+    }
+
+    function updateTransposeVisibility() {
+        if (isAdmin) return;
+
+        if (!transposeControls) {
+            createTranspositionControls();
+        }
+
+        if (!transposeControls) return;
+
+        const chordContent = getChordContent(currentViewedSong);
+
+        const shouldShow =
+            Boolean(currentViewedSong) &&
+            displayMode === "chords" &&
+            Boolean(chordContent.trim());
+
+        transposeControls.classList.toggle("d-none", !shouldShow);
+        transposeControls.style.display = shouldShow ? "" : "none";
     }
 
     function renderTransposedSong() {
-        if (!currentViewedSong || !transposeSelector) return;
+        if (!currentViewedSong) return "";
 
         const originalKey = currentViewedSong.key || "";
-        const selectedKey = transposeSelector.value || originalKey;
-        const originalContent = currentViewedSong.chordContent || "";
+        const originalContent = getChordContent(currentViewedSong);
+
+        const selectedKey = transposeSelector
+            ? transposeSelector.value
+            : toSelectorKey(originalKey);
 
         if (displayKeyElement) {
             displayKeyElement.textContent =
                 "Original key: " + (originalKey || "Not specified") +
-                " | Display key: " + (selectedKey || "Not specified");
+                " | Display key: " + selectedKey;
         }
 
         if (!originalContent.trim()) {
-            soloSongContent.textContent =
-                "No chord content has been added for this song.";
-            return;
+            return "No chord content has been added for this song.";
         }
 
-        if (!originalKey || !selectedKey) {
-            soloSongContent.textContent = originalContent;
-            return;
-        }
+        if (!originalKey) return originalContent;
 
-        soloSongContent.textContent = transposeChordText(
+        return transposeChordText(
             originalContent,
             originalKey,
             selectedKey
@@ -707,13 +1008,57 @@
     }
 
     // =========================================
+    // DISPLAY CONTENT RENDERING
+    // =========================================
+
+    function renderCurrentSongContent() {
+        if (!currentViewedSong || !soloSongContent) return;
+
+        const song = currentViewedSong;
+        const chordContent = getChordContent(song);
+        const lyricsContent = getLyricsContent(song);
+
+        const hasLyrics = Boolean(lyricsContent.trim());
+        const hasChords = Boolean(chordContent.trim());
+
+        if (isAdmin) {
+            soloSongContent.textContent = hasChords
+                ? chordContent
+                : hasLyrics
+                    ? lyricsContent
+                    : "No song content has been added.";
+
+            return;
+        }
+
+        if (displayMode === "lyrics") {
+            soloSongContent.textContent = hasLyrics
+                ? lyricsContent
+                : hasChords
+                    ? extractLyricsFromChordSheet(chordContent)
+                    : "No lyrics have been added for this song.";
+
+            return;
+        }
+
+        if (displayMode === "chords") {
+            if (!hasChords) {
+                soloSongContent.textContent =
+                    "No chord content has been added for this song.";
+                return;
+            }
+
+            // Both Musician and Singer can transpose.
+            soloSongContent.textContent = renderTransposedSong();
+        }
+    }
+
+    // =========================================
     // YOUTUBE SONG VIEWER
     // =========================================
 
     function renderSongYouTube(song) {
-        const contentParent = soloSongContent.parentElement;
-
-        if (!contentParent) return;
+        if (!soloSongContent || !soloSongContent.parentElement) return;
 
         let videoContainer = getElement("soloSongYouTubeContainer");
 
@@ -722,7 +1067,7 @@
             videoContainer.id = "soloSongYouTubeContainer";
             videoContainer.className = "mb-3";
 
-            contentParent.insertBefore(
+            soloSongContent.parentElement.insertBefore(
                 videoContainer,
                 soloSongContent
             );
@@ -730,7 +1075,9 @@
 
         videoContainer.innerHTML = "";
 
-        const videoId = getYouTubeVideoId(song.youtubeUrl || "");
+        const videoId = getYouTubeVideoId(
+            song.youtubeUrl || song.youtubeLink || ""
+        );
 
         if (!videoId) {
             videoContainer.classList.add("d-none");
@@ -741,16 +1088,21 @@
 
         const ratio = document.createElement("div");
         ratio.className = "ratio ratio-16x9";
+        ratio.style.maxWidth = "800px";
+        ratio.style.margin = "0 auto";
 
         const iframe = document.createElement("iframe");
+
         iframe.src =
             "https://www.youtube-nocookie.com/embed/" +
             encodeURIComponent(videoId) +
             "?rel=0";
 
         iframe.title = "YouTube video player";
+
         iframe.allow =
             "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+
         iframe.allowFullscreen = true;
         iframe.referrerPolicy = "strict-origin-when-cross-origin";
         iframe.className = "rounded";
@@ -764,43 +1116,22 @@
     // =========================================
 
     const demoSongs = [
-        {
-            id: "song-1",
-            title: "10,000 Reasons (Bless the Lord)",
-            artist: "Matt Redman",
-            category: "Worship",
-            key: "G",
-            tempo: "73",
-            lyrics: "Demo lyrics placeholder. Add the lyrics you are authorized to use.",
-            chordContent: "",
-            link: "",
-            youtubeUrl: ""
-        },
-        {
-            id: "song-2",
-            title: "Amazing Grace",
-            artist: "John Newton",
-            category: "Praise",
-            key: "G",
-            tempo: "90",
-            lyrics: "Demo lyrics placeholder. Add the lyrics you are authorized to use.",
-            chordContent: " ",
-            link: "",
-            youtubeUrl: ""
-        },
-        {
-            id: "song-3",
-            title: "How Great Is Our God",
-            artist: "Chris Tomlin",
-            category: "Worship",
-            key: "C",
-            tempo: "78",
-            lyrics: "Demo lyrics placeholder. Add the lyrics you are authorized to use.",
-            chordContent: "",
-            link: "",
-            youtubeUrl: ""
-        }
-    ];
+        ["song-1", "10,000 Reasons (Bless the Lord)", "Matt Redman", "Worship", "G", "73"],
+        ["song-2", "Amazing Grace", "John Newton", "Praise", "G", "90"],
+        ["song-3", "How Great Is Our God", "Chris Tomlin", "Worship", "C", "78"]
+    ].map(([id, title, artist, category, key, tempo]) => ({
+        id,
+        title,
+        artist,
+        category,
+        key,
+        tempo,
+        lyrics: "Demo lyrics placeholder. Add the lyrics you are authorized to use.",
+        chordContent: "",
+        contentFormat: "lyrics-only",
+        link: "",
+        youtubeUrl: ""
+    }));
 
     // =========================================
     // LOCAL STORAGE
@@ -810,23 +1141,26 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(songs));
     }
 
+    function copyDemoSongs() {
+        return demoSongs.map(song => ({ ...song }));
+    }
+
     function getSongs() {
         const savedSongs = localStorage.getItem(STORAGE_KEY);
 
         if (!savedSongs) {
             saveSongs(demoSongs);
-            return demoSongs.map(song => ({ ...song }));
+            return copyDemoSongs();
         }
 
         try {
             const parsedSongs = JSON.parse(savedSongs);
 
             if (!Array.isArray(parsedSongs)) {
-                saveSongs(demoSongs);
-                return demoSongs.map(song => ({ ...song }));
+                throw new Error("Saved songs is not an array.");
             }
 
-            return parsedSongs.map(function (song) {
+            return parsedSongs.map(song => {
                 let category = song.category || "Worship";
 
                 if (category === "Contemporary Worship") {
@@ -837,21 +1171,34 @@
                     category = "Praise";
                 }
 
+                const lyrics = song.lyrics || "";
+                const chordContent = song.chordContent || "";
+
                 return {
                     ...song,
-                    category: category,
-                    lyrics: song.lyrics || "",
-                    chordContent: song.chordContent || "",
+                    category,
+                    lyrics,
+                    chordContent,
+
+                    contentFormat: song.contentFormat ||
+                        (chordContent.trim()
+                            ? "lyrics-with-chords"
+                            : "lyrics-only"),
+
                     link: song.link || "",
-                    youtubeUrl: song.youtubeUrl || ""
+                    youtubeUrl: song.youtubeUrl || song.youtubeLink || ""
                 };
             });
 
         } catch (error) {
             console.error("Unable to read saved songs:", error);
 
-            saveSongs(demoSongs);
-            return demoSongs.map(song => ({ ...song }));
+            localStorage.setItem(
+                STORAGE_KEY + "_backup",
+                savedSongs
+            );
+
+            return copyDemoSongs();
         }
     }
 
@@ -860,87 +1207,76 @@
     // =========================================
 
     function configureRoleInterface() {
-        document.querySelectorAll(".admin-only").forEach(function (element) {
-            element.classList.toggle("d-none", !isAdmin);
+        [
+            ["admin-only", isAdmin],
+            ["musician-only", isMusician],
+            ["singer-only", isSinger]
+        ].forEach(([className, allowed]) => {
+            document.querySelectorAll("." + className).forEach(element => {
+                element.classList.toggle("d-none", !allowed);
+            });
         });
 
-        document.querySelectorAll(".musician-only").forEach(function (element) {
-            element.classList.toggle("d-none", !isMusician);
-        });
-
-        document.querySelectorAll(".singer-only").forEach(function (element) {
-            element.classList.toggle("d-none", !isSinger);
-        });
+        const view = isAdmin
+            ? {
+                home: "admin-dashboard.html",
+                menu: "ADMIN MENU",
+                role: "Admin",
+                title: "Song Library Management",
+                subtitle: "Admin Panel",
+                page: "Manage worship songs, lyrics, and chord content.",
+                table: "Manage your worship music collection."
+            }
+            : isSinger
+                ? {
+                    home: "singer-assignments.html",
+                    menu: "SINGER MENU",
+                    role: "Singer",
+                    title: "Song Library",
+                    subtitle: "Singer Workspace",
+                    page: "Browse song lyrics for your worship assignments.",
+                    table: "View lyrics for songs in the worship music collection."
+                }
+                : {
+                    home: "musician-dashboard.html",
+                    menu: "MUSICIAN MENU",
+                    role: "Musician",
+                    title: "Song Library",
+                    subtitle: "Musician Workspace",
+                    page: "Browse song content for your worship assignments.",
+                    table: "View songs in the worship music collection."
+                };
 
         const dashboardNavLink = getElement("dashboardNavLink");
-        const sidebarMenuLabel = getElement("sidebarMenuLabel");
 
-        const userName = getElement("userName");
-        const userRole = getElement("userRole");
-
-        const pageTopTitle = getElement("pageTopTitle");
-        const pageTopSubtitle = getElement("pageTopSubtitle");
-        const pageDescription = getElement("pageDescription");
-        const songTableDescription = getElement("songTableDescription");
-
-        if (isAdmin) {
-            dashboardNavLink.href = "admin-dashboard.html";
-            sidebarMenuLabel.textContent = "ADMIN MENU";
-
-            pageTopTitle.textContent = "Song Library Management";
-            pageTopSubtitle.textContent = "Admin Panel";
-
-            pageDescription.textContent =
-                "Manage worship songs, lyrics, and chord content.";
-
-            songTableDescription.textContent =
-                "Manage your worship music collection.";
-
-        } else if (isSinger) {
-            dashboardNavLink.href = "singer-assignments.html";
-            sidebarMenuLabel.textContent = "SINGER MENU";
-
-            pageTopTitle.textContent = "Song Library";
-            pageTopSubtitle.textContent = "Singer Workspace";
-
-            pageDescription.textContent =
-                "Browse song lyrics for your worship assignments.";
-
-            songTableDescription.textContent =
-                "View lyrics for songs in the worship music collection.";
-
-        } else {
-            dashboardNavLink.href = "musician-dashboard.html";
-            sidebarMenuLabel.textContent = "MUSICIAN MENU";
-
-            pageTopTitle.textContent = "Song Library";
-            pageTopSubtitle.textContent = "Musician Workspace";
-
-            pageDescription.textContent =
-                "Browse chord content for your worship assignments.";
-
-            songTableDescription.textContent =
-                "View chord progressions for songs in the worship music collection.";
+        if (dashboardNavLink) {
+            dashboardNavLink.href = view.home;
         }
 
-        userName.textContent =
-            currentUser.name || currentUser.email || "User";
+        setText("sidebarMenuLabel", view.menu);
+        setText("pageTopTitle", view.title);
+        setText("pageTopSubtitle", view.subtitle);
+        setText("pageDescription", view.page);
+        setText("songTableDescription", view.table);
 
-        userRole.textContent =
-            isAdmin ? "Admin" :
-            isSinger ? "Singer" : "Musician";
+        setText(
+            "userName",
+            currentUser.name || currentUser.email || "User"
+        );
 
-        document.querySelectorAll(".sidebar-nav .sidebar-link").forEach(function (link) {
-            link.classList.remove("active");
+        setText("userRole", view.role);
 
-            if (link.getAttribute("href") === "song-library.html") {
-                link.classList.add("active");
-            }
-        });
+        document.querySelectorAll(".sidebar-nav .sidebar-link")
+            .forEach(link => {
+                link.classList.toggle(
+                    "active",
+                    link.getAttribute("href") === "song-library.html"
+                );
+            });
     }
 
     // =========================================
-    // PERMISSIONS
+    // PERMISSIONS AND STATISTICS
     // =========================================
 
     function requireAdmin() {
@@ -952,35 +1288,31 @@
         return true;
     }
 
-    // =========================================
-    // STATISTICS
-    // =========================================
-
     function updateStatistics(songs) {
-        totalSongs.textContent = songs.length;
+        if (totalSongs) totalSongs.textContent = songs.length;
 
-        praiseSongs.textContent = songs.filter(function (song) {
-            return song.category === "Praise";
-        }).length;
+        if (praiseSongs) {
+            praiseSongs.textContent =
+                songs.filter(song => song.category === "Praise").length;
+        }
 
-        worshipSongs.textContent = songs.filter(function (song) {
-            return song.category === "Worship";
-        }).length;
+        if (worshipSongs) {
+            worshipSongs.textContent =
+                songs.filter(song => song.category === "Worship").length;
+        }
     }
 
-    // =========================================
-    // CONTENT LABEL
-    // =========================================
-
     function getContentLabel(song) {
-        const hasLyrics = Boolean(song.lyrics && song.lyrics.trim());
-        const hasChords = Boolean(song.chordContent && song.chordContent.trim());
+        const lyrics = getLyricsContent(song);
+        const chords = getChordContent(song);
+
+        const hasLyrics = Boolean(lyrics.trim());
+        const hasChords = Boolean(chords.trim());
 
         if (isAdmin) {
             if (hasLyrics && hasChords) return "Lyrics + Chords";
             if (hasLyrics) return "Lyrics Only";
             if (hasChords) return "Chords Only";
-
             return "No Content";
         }
 
@@ -1000,88 +1332,94 @@
     // =========================================
 
     function renderSongs() {
+        if (!songTableBody) return;
+
         const songs = getSongs();
 
-        const searchValue = songSearch.value.trim().toLowerCase();
-        const selectedCategory = categoryFilter.value;
+        const search = songSearch
+            ? songSearch.value.trim().toLowerCase()
+            : "";
 
-        const filteredSongs = songs.filter(function (song) {
+        const category = categoryFilter
+            ? categoryFilter.value
+            : "all";
+
+        const filtered = songs.filter(song => {
             const matchesSearch =
-                (song.title || "").toLowerCase().includes(searchValue) ||
-                (song.artist || "").toLowerCase().includes(searchValue);
+                (song.title || "").toLowerCase().includes(search) ||
+                (song.artist || "").toLowerCase().includes(search);
 
-            const matchesCategory =
-                selectedCategory === "all" ||
-                song.category === selectedCategory;
-
-            return matchesSearch && matchesCategory;
+            return matchesSearch &&
+                (category === "all" || song.category === category);
         });
 
         updateStatistics(songs);
         songTableBody.innerHTML = "";
 
-        if (filteredSongs.length === 0) {
-            emptySongs.classList.remove("d-none");
-            return;
+        if (emptySongs) {
+            emptySongs.classList.toggle("d-none", filtered.length > 0);
         }
 
-        emptySongs.classList.add("d-none");
+        filtered.forEach(song => {
+            const id = escapeHTML(song.id);
 
-        filteredSongs.forEach(function (song) {
-            const categoryClass =
-                song.category === "Praise"
-                    ? "bg-danger-subtle text-danger"
-                    : "bg-success-subtle text-success";
+            const categoryClass = song.category === "Praise"
+                ? "bg-danger-subtle text-danger"
+                : "bg-success-subtle text-success";
+
+            const actions = isAdmin
+                ? `
+                    <div class="btn-group btn-group-sm">
+                        <button
+                            type="button"
+                            class="btn btn-outline-primary"
+                            data-action="view"
+                            data-id="${id}"
+                            title="View Song"
+                        >
+                            <i class="bi bi-eye"></i>
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn btn-outline-secondary"
+                            data-action="edit"
+                            data-id="${id}"
+                            title="Edit Song"
+                        >
+                            <i class="bi bi-pencil"></i>
+                        </button>
+
+                        <button
+                            type="button"
+                            class="btn btn-outline-danger"
+                            data-action="delete"
+                            data-id="${id}"
+                            title="Delete Song"
+                        >
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
+                `
+                : `
+                    <button
+                        type="button"
+                        class="btn btn-outline-primary btn-sm"
+                        data-action="view"
+                        data-id="${id}"
+                    >
+                        <i class="bi bi-eye me-1"></i>
+                        View
+                    </button>
+                `;
 
             const row = document.createElement("tr");
 
-            const actionsHTML = isAdmin
-                ? `
-                    <td class="text-end">
-                        <div class="btn-group btn-group-sm">
-
-                            <button type="button"
-                                    class="btn btn-outline-primary"
-                                    data-action="view"
-                                    data-id="${escapeHTML(song.id)}"
-                                    title="View Song">
-                                <i class="bi bi-eye"></i>
-                            </button>
-
-                            <button type="button"
-                                    class="btn btn-outline-secondary"
-                                    data-action="edit"
-                                    data-id="${escapeHTML(song.id)}"
-                                    title="Edit Song">
-                                <i class="bi bi-pencil"></i>
-                            </button>
-
-                            <button type="button"
-                                    class="btn btn-outline-danger"
-                                    data-action="delete"
-                                    data-id="${escapeHTML(song.id)}"
-                                    title="Delete Song">
-                                <i class="bi bi-trash"></i>
-                            </button>
-
-                        </div>
-                    </td>
-                `
-                : `
-                    <td class="text-end">
-                        <button type="button"
-                                class="btn btn-outline-primary btn-sm"
-                                data-action="view"
-                                data-id="${escapeHTML(song.id)}">
-                            <i class="bi bi-eye me-1"></i>
-                            View
-                        </button>
-                    </td>
-                `;
-
             row.innerHTML = `
                 <td>
-                    <div class="fw-semibold">${escapeHTML(song.title)}</div>
+                    <div class="fw-semibold">
+                        ${escapeHTML(song.title)}
+                    </div>
                 </td>
 
                 <td>${escapeHTML(song.artist)}</td>
@@ -1102,7 +1440,7 @@
                     </span>
                 </td>
 
-                ${actionsHTML}
+                <td class="text-end">${actions}</td>
             `;
 
             songTableBody.appendChild(row);
@@ -1110,25 +1448,42 @@
     }
 
     // =========================================
-    // RESET FORM
+    // ADD / EDIT / SAVE SONG
     // =========================================
 
+    function findSong(id) {
+        return getSongs().find(song =>
+            String(song.id) === String(id)
+        );
+    }
+
+    function setSaveButton(label) {
+        if (saveSongBtn) {
+            saveSongBtn.innerHTML =
+                `<i class="bi bi-check-lg me-1"></i> ${label}`;
+        }
+    }
+
     function resetSongForm() {
+        if (!songForm) return;
+
         songForm.reset();
 
-        songId.value = "";
-        songModalTitle.textContent = "Add New Song";
-        saveSongBtn.textContent = "Save Song";
+        if (songId) songId.value = "";
 
-        songLyrics.value = "";
-        chordContent.value = "";
+        if (songModalTitle) {
+            songModalTitle.textContent = "Add New Song";
+        }
+
+        setSaveButton("Save Song");
+        updateSongContentHelp();
 
         youtubeCheckToken++;
+
+        resetYouTubeCheckButton();
         destroyYouTubePreview();
 
-        if (youtubeInput) {
-            youtubeInput.value = "";
-        }
+        if (youtubeInput) youtubeInput.value = "";
 
         setYouTubeStatus(
             "No YouTube link checked yet.",
@@ -1136,29 +1491,17 @@
         );
     }
 
-    // =========================================
-    // ADD SONG
-    // =========================================
-
     function openAddSongModal() {
-        if (!requireAdmin()) return;
+        if (!requireAdmin() || !songModal) return;
 
         resetSongForm();
         songModal.show();
     }
 
-    // =========================================
-    // EDIT SONG
-    // =========================================
-
     function openEditSongModal(id) {
-        if (!requireAdmin()) return;
+        if (!requireAdmin() || !songModal) return;
 
-        const songs = getSongs();
-
-        const song = songs.find(function (item) {
-            return String(item.id) === String(id);
-        });
+        const song = findSong(id);
 
         if (!song) {
             alert("Song not found.");
@@ -1174,14 +1517,18 @@
         songKey.value = song.key || "";
         songTempo.value = song.tempo || "";
 
-        songLyrics.value = song.lyrics || "";
-        chordContent.value = song.chordContent || "";
-        songLink.value = song.link || "";
+        if (songContent) {
+            songContent.value = getSongContentForEditor(song).content;
+        }
+
+        if (songLink) {
+            songLink.value = song.link || "";
+        }
 
         if (youtubeInput) {
-            youtubeInput.value = song.youtubeUrl || "";
+            youtubeInput.value = song.youtubeUrl || song.youtubeLink || "";
 
-            if (song.youtubeUrl) {
+            if (youtubeInput.value) {
                 setYouTubeStatus(
                     "Saved YouTube link. Click Check Link to verify it again.",
                     "text-secondary"
@@ -1190,14 +1537,10 @@
         }
 
         songModalTitle.textContent = "Edit Song";
-        saveSongBtn.textContent = "Update Song";
+        setSaveButton("Update Song");
 
         songModal.show();
     }
-
-    // =========================================
-    // SAVE SONG
-    // =========================================
 
     function handleSongSubmit(event) {
         event.preventDefault();
@@ -1218,17 +1561,22 @@
             return;
         }
 
+        const contentData = getSongContentForSaving();
+
         const songData = {
             id: currentId || generateSongId(),
+
             title: songTitle.value.trim(),
             artist: songArtist.value.trim(),
             category: songCategory.value,
+
             key: songKey.value.trim(),
             tempo: songTempo.value,
-            lyrics: songLyrics.value.trim(),
-            chordContent: chordContent.value.trim(),
-            link: songLink.value.trim(),
-            youtubeUrl: youtubeUrl
+
+            ...contentData,
+
+            link: songLink ? songLink.value.trim() : "",
+            youtubeUrl
         };
 
         if (
@@ -1242,22 +1590,28 @@
             return;
         }
 
-        if (!songData.lyrics && !songData.chordContent) {
-            alert("Please enter either song lyrics or chord content.");
+        if (!songContent || !songContent.value.trim()) {
+            alert("Please enter the song content.");
+
+            if (songContent) songContent.focus();
+
             return;
         }
 
         if (currentId) {
-            const songIndex = songs.findIndex(function (song) {
-                return String(song.id) === String(currentId);
-            });
+            const index = songs.findIndex(song =>
+                String(song.id) === String(currentId)
+            );
 
-            if (songIndex === -1) {
+            if (index === -1) {
                 alert("The song could not be found.");
                 return;
             }
 
-            songs[songIndex] = songData;
+            songs[index] = {
+                ...songs[index],
+                ...songData
+            };
 
         } else {
             songs.push(songData);
@@ -1265,11 +1619,14 @@
 
         saveSongs(songs);
         renderSongs();
+
         songModal.hide();
 
-        alert(currentId
-            ? "Song updated successfully."
-            : "Song added successfully.");
+        alert(
+            currentId
+                ? "Song updated successfully."
+                : "Song added successfully."
+        );
     }
 
     // =========================================
@@ -1277,11 +1634,9 @@
     // =========================================
 
     function viewSong(id) {
-        const songs = getSongs();
+        if (!soloSongModal) return;
 
-        const song = songs.find(function (item) {
-            return String(item.id) === String(id);
-        });
+        const song = findSong(id);
 
         if (!song) {
             alert("Song not found.");
@@ -1290,9 +1645,6 @@
 
         currentViewedSong = song;
 
-        const hasLyrics = Boolean(song.lyrics && song.lyrics.trim());
-        const hasChords = Boolean(song.chordContent && song.chordContent.trim());
-
         soloSongTitle.textContent = song.title || "Untitled Song";
 
         soloSongArtist.textContent =
@@ -1300,46 +1652,39 @@
             " | Key: " + (song.key || "-") +
             " | Tempo: " + (song.tempo || "-") + " BPM";
 
-        let content = "";
+        // Musician defaults to chords.
+        // Singer defaults to lyrics.
+        displayMode = isMusician ? "chords" : "lyrics";
 
-        if (isAdmin) {
-            if (hasLyrics) {
-                content += "SONG LYRICS\n\n";
-                content += song.lyrics + "\n\n";
-            }
+        if (!isAdmin) {
+            createDisplayModeControls();
 
-            if (hasChords) {
-                content += "CHORD CONTENT\n\n";
-                content += song.chordContent;
-            }
-
-        } else if (isSinger) {
-            content = hasLyrics
-                ? song.lyrics
-                : "No lyrics have been added for this song.";
-
-        } else if (isMusician) {
-            content = hasChords
-                ? song.chordContent
-                : "No chord content has been added for this song.";
-        }
-
-        soloSongContent.textContent = content;
-
-        renderSongYouTube(song);
-
-        soloSongFontSize = 1.15;
-        updateSongFontSize();
-
-        if (isMusician) {
+            // Both roles receive the Change Song Key controls.
             createTranspositionControls();
 
             if (transposeSelector) {
-                transposeSelector.value = song.key || "C";
+                transposeSelector.value = toSelectorKey(song.key);
             }
-
-            renderTransposedSong();
         }
+
+        updateDisplayModeButtons();
+        updateTransposeVisibility();
+
+        renderSongYouTube(song);
+        renderCurrentSongContent();
+
+        const savedFontSize = Number(
+            localStorage.getItem(
+                isSinger ? SINGER_FONT_SIZE_KEY : FONT_SIZE_KEY
+            )
+        );
+
+        soloSongFontSize =
+            Number.isFinite(savedFontSize) && savedFontSize >= 0.85
+                ? Math.min(savedFontSize, 2.5)
+                : 1.15;
+
+        updateSongFontSize();
 
         soloSongModal.show();
     }
@@ -1349,28 +1694,36 @@
     // =========================================
 
     function updateSongFontSize() {
-        if (!soloSongContent) return;
+        if (soloSongContent) {
+            soloSongContent.style.fontSize =
+                soloSongFontSize + "rem";
+        }
+    }
 
-        soloSongContent.style.fontSize = soloSongFontSize + "rem";
+    function changeFontSize(step) {
+        soloSongFontSize = Math.min(
+            2.5,
+            Math.max(0.85, soloSongFontSize + step)
+        );
+
+        updateSongFontSize();
+
+        const key = isSinger
+            ? SINGER_FONT_SIZE_KEY
+            : FONT_SIZE_KEY;
+
+        localStorage.setItem(key, String(soloSongFontSize));
     }
 
     if (decreaseSongFont) {
-        decreaseSongFont.addEventListener("click", function (event) {
-            event.preventDefault();
-
-            soloSongFontSize = Math.max(0.85, soloSongFontSize - 0.15);
-
-            updateSongFontSize();
+        decreaseSongFont.addEventListener("click", function () {
+            changeFontSize(-0.15);
         });
     }
 
     if (increaseSongFont) {
-        increaseSongFont.addEventListener("click", function (event) {
-            event.preventDefault();
-
-            soloSongFontSize = Math.min(2.5, soloSongFontSize + 0.15);
-
-            updateSongFontSize();
+        increaseSongFont.addEventListener("click", function () {
+            changeFontSize(0.15);
         });
     }
 
@@ -1379,13 +1732,9 @@
     // =========================================
 
     function openDeleteSongModal(id) {
-        if (!requireAdmin()) return;
+        if (!requireAdmin() || !deleteSongModal) return;
 
-        const songs = getSongs();
-
-        const song = songs.find(function (item) {
-            return String(item.id) === String(id);
-        });
+        const song = findSong(id);
 
         if (!song) {
             alert("Song not found.");
@@ -1393,7 +1742,10 @@
         }
 
         songToDelete = song.id;
-        deleteSongName.textContent = song.title;
+
+        if (deleteSongName) {
+            deleteSongName.textContent = song.title;
+        }
 
         deleteSongModal.show();
     }
@@ -1401,13 +1753,11 @@
     function confirmDeleteSong() {
         if (!requireAdmin() || songToDelete === null) return;
 
-        const songs = getSongs();
-
-        const updatedSongs = songs.filter(function (song) {
-            return String(song.id) !== String(songToDelete);
-        });
-
-        saveSongs(updatedSongs);
+        saveSongs(
+            getSongs().filter(song =>
+                String(song.id) !== String(songToDelete)
+            )
+        );
 
         songToDelete = null;
 
@@ -1418,54 +1768,84 @@
     }
 
     // =========================================
-    // TABLE ACTIONS
-    // =========================================
-
-    songTableBody.addEventListener("click", function (event) {
-        const button = event.target.closest("button[data-action]");
-
-        if (!button) return;
-
-        const action = button.dataset.action;
-        const id = button.dataset.id;
-
-        if (action === "view") {
-            viewSong(id);
-
-        } else if (action === "edit" && isAdmin) {
-            openEditSongModal(id);
-
-        } else if (action === "delete" && isAdmin) {
-            openDeleteSongModal(id);
-        }
-    });
-
-    // =========================================
     // EVENT LISTENERS
     // =========================================
 
-    addSongBtn.addEventListener("click", openAddSongModal);
+    if (songTableBody) {
+        songTableBody.addEventListener("click", function (event) {
+            const button = event.target.closest("button[data-action]");
 
-    songForm.addEventListener("submit", handleSongSubmit);
+            if (!button) return;
 
-    confirmDeleteSongBtn.addEventListener("click", confirmDeleteSong);
+            const { action, id } = button.dataset;
 
-    songSearch.addEventListener("input", renderSongs);
+            if (action === "view") {
+                viewSong(id);
 
-    categoryFilter.addEventListener("change", renderSongs);
+            } else if (action === "edit" && isAdmin) {
+                openEditSongModal(id);
 
-    songModalElement.addEventListener("hidden.bs.modal", resetSongForm);
+            } else if (action === "delete" && isAdmin) {
+                openDeleteSongModal(id);
+            }
+        });
+    }
 
-    soloSongModalElement.addEventListener("hidden.bs.modal", function () {
-        currentViewedSong = null;
-    });
+    if (addSongBtn) {
+        addSongBtn.addEventListener("click", openAddSongModal);
+    }
 
-    deleteSongModalElement.addEventListener("hidden.bs.modal", function () {
-        songToDelete = null;
-    });
+    if (songForm) {
+        songForm.addEventListener("submit", handleSongSubmit);
+    }
+
+    if (confirmDeleteSongBtn) {
+        confirmDeleteSongBtn.addEventListener(
+            "click",
+            confirmDeleteSong
+        );
+    }
+
+    if (songSearch) {
+        songSearch.addEventListener("input", renderSongs);
+    }
+
+    if (categoryFilter) {
+        categoryFilter.addEventListener("change", renderSongs);
+    }
+
+    if (songModalElement) {
+        songModalElement.addEventListener(
+            "hidden.bs.modal",
+            resetSongForm
+        );
+    }
+
+    if (soloSongModalElement) {
+        soloSongModalElement.addEventListener(
+            "hidden.bs.modal",
+            function () {
+                currentViewedSong = null;
+
+                if (transposeControls) {
+                    transposeControls.classList.add("d-none");
+                    transposeControls.style.display = "none";
+                }
+            }
+        );
+    }
+
+    if (deleteSongModalElement) {
+        deleteSongModalElement.addEventListener(
+            "hidden.bs.modal",
+            function () {
+                songToDelete = null;
+            }
+        );
+    }
 
     // =========================================
-    // INITIALIZE
+    // INITIALIZATION
     // =========================================
 
     async function initialize() {
@@ -1482,37 +1862,53 @@
                 return;
             }
 
-            if (!["admin", "musician", "singer"].includes(currentUser.role)) {
-                alert("You are not authorized to access the Song Library.");
+            const userRole = String(currentUser.role || "")
+                .trim()
+                .toLowerCase();
+
+            if (!["admin", "musician", "singer"].includes(userRole)) {
+                alert(
+                    "You are not authorized to access the Song Library."
+                );
+
                 window.location.replace("index.html");
                 return;
             }
 
-            isAdmin = currentUser.role === "admin";
-            isSinger = currentUser.role === "singer";
-            isMusician = currentUser.role === "musician";
+            currentUser.role = userRole;
+
+            isAdmin = userRole === "admin";
+            isSinger = userRole === "singer";
+            isMusician = userRole === "musician";
 
             configureRoleInterface();
+            updateSongContentHelp();
 
             if (isAdmin) {
                 createYouTubeField();
             }
 
-            renderSongs();
-
-            if (isMusician) {
+            // Both Musician and Singer get both viewer controls.
+            if (!isAdmin) {
+                createDisplayModeControls();
                 createTranspositionControls();
             }
 
-            console.log(
-                "WorshipHub Song Library loaded for:",
-                currentUser.role
-            );
+            updateDisplayModeButtons();
+            updateTransposeVisibility();
+
+            renderSongs();
 
         } catch (error) {
-            console.error("Song Library initialization failed:", error);
+            console.error(
+                "Song Library initialization failed:",
+                error
+            );
 
-            alert("Unable to load the Song Library. Please log in again.");
+            alert(
+                "Unable to load the Song Library. Please log in again."
+            );
+
             window.location.replace("index.html");
         }
     }
