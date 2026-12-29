@@ -43,9 +43,18 @@
     const FLAT_KEYS = ["F", "Bb", "Eb", "Ab", "Db", "Gb"];
 
     const KEY_OPTIONS = [
-        "C", "C#", "Db", "D", "D#", "Eb",
-        "E", "F", "F#", "Gb", "G", "G#",
-        "Ab", "A", "A#", "Bb", "B"
+        ["C", "C"],
+        ["Db", "C# / Db"],
+        ["D", "D"],
+        ["Eb", "D# / Eb"],
+        ["E", "E"],
+        ["F", "F"],
+        ["Gb", "F# / Gb"],
+        ["G", "G"],
+        ["Ab", "G# / Ab"],
+        ["A", "A"],
+        ["Bb", "A# / Bb"],
+        ["B", "B"]
     ];
 
     const INSTRUMENTS = [
@@ -95,11 +104,9 @@
     const songContent = $("soloSongContent");
     const songTitle = $("soloSongTitle");
     const songArtist = $("soloSongArtist");
-    const songFormat = $("soloSongFormat");
 
     const originalKeyDisplay = $("soloSongKey");
     const displayKeyDisplay = $("soloSongDisplayKey");
-    const songTempo = $("soloSongTempo");
 
     const transposeSelector = $("soloSongTransposeKey");
     const transposeControls = $("soloSongTransposeControls");
@@ -256,6 +263,20 @@
         return useFlats
             ? FLAT_NOTES[normalizedIndex]
             : SHARP_NOTES[normalizedIndex];
+    }
+
+    function toSelectorKey(key) {
+        const match = String(key || "")
+            .trim()
+            .replace(/♯/g, "#")
+            .replace(/♭/g, "b")
+            .match(/^[A-G](?:#|b)?/i);
+
+        if (!match) return "C";
+
+        const index = getNoteIndex(match[0]);
+
+        return index < 0 ? "C" : FLAT_NOTES[index];
     }
 
     function transposeChordText(content, originalKey, targetKey) {
@@ -1027,22 +1048,9 @@
     function prepareTransposeOptions() {
         if (!transposeSelector) return;
 
-        const existingOptions = Array.from(
-            transposeSelector.options
-        );
-
-        const hasValidOptions = existingOptions.some(function (option) {
-            return getNoteIndex(option.value) >= 0;
-        });
-
-        if (hasValidOptions) return;
-
-        transposeSelector.innerHTML = `
-            <option value="">Original</option>
-            ${KEY_OPTIONS.map(function (key) {
-                return `<option value="${key}">${key}</option>`;
-            }).join("")}
-        `;
+        transposeSelector.innerHTML = KEY_OPTIONS.map(function (option) {
+            return `<option value="${escapeHTML(option[0])}">${escapeHTML(option[1])}</option>`;
+        }).join("");
     }
 
     // =========================================
@@ -1060,10 +1068,8 @@
             currentDisplayMode === "lyrics";
 
         if (lyricsButton) {
-            lyricsButton.classList.toggle("active", isLyricsOnly);
-            lyricsButton.classList.toggle("btn-secondary", isLyricsOnly);
+            lyricsButton.classList.toggle("btn-primary", isLyricsOnly);
             lyricsButton.classList.toggle("btn-outline-secondary", !isLyricsOnly);
-
             lyricsButton.setAttribute(
                 "aria-pressed",
                 String(isLyricsOnly)
@@ -1071,29 +1077,32 @@
         }
 
         if (chordsButton) {
-            chordsButton.classList.toggle("active", !isLyricsOnly);
-            chordsButton.classList.toggle("btn-secondary", !isLyricsOnly);
+            chordsButton.classList.toggle("btn-primary", !isLyricsOnly);
             chordsButton.classList.toggle("btn-outline-secondary", isLyricsOnly);
-
             chordsButton.setAttribute(
                 "aria-pressed",
                 String(!isLyricsOnly)
             );
         }
 
+        // Auto transpose controls appear only in Lyrics with Chords
+        // mode, and only when the song has chord content to transpose.
+        const hasChords = Boolean(
+            getChordContent(currentSong).trim()
+        );
+
+        const showTransposeControls = !isLyricsOnly && hasChords;
+
         if (transposeControls) {
-            transposeControls.hidden = isLyricsOnly;
-            transposeControls.classList.toggle("d-none", isLyricsOnly);
+            transposeControls.hidden = !showTransposeControls;
+            transposeControls.classList.toggle(
+                "d-none",
+                !showTransposeControls
+            );
         }
 
         if (transposeSelector) {
             transposeSelector.disabled = isLyricsOnly;
-        }
-
-        if (songFormat) {
-            songFormat.textContent = isLyricsOnly
-                ? "Lyrics Only"
-                : "Lyrics with Chords";
         }
 
         renderCurrentSongContent();
@@ -1229,7 +1238,8 @@
         if (!videoContainer) return;
 
         videoContainer.innerHTML = "";
-        videoContainer.style.display = "none";
+        videoContainer.classList.add("d-none");
+        videoContainer.hidden = true;
 
         const videoURL =
             song.youtubeUrl || song.link || "";
@@ -1266,14 +1276,16 @@
         wrapper.appendChild(iframe);
         videoContainer.appendChild(wrapper);
 
-        videoContainer.style.display = "block";
+        videoContainer.hidden = false;
+        videoContainer.classList.remove("d-none");
     }
 
     function stopYouTubeVideo() {
         if (!videoContainer) return;
 
         videoContainer.innerHTML = "";
-        videoContainer.style.display = "none";
+        videoContainer.classList.add("d-none");
+        videoContainer.hidden = true;
     }
 
     // =========================================
@@ -1296,7 +1308,18 @@
 
         if (songArtist) {
             songArtist.textContent =
-                song.artist || "Unknown Artist";
+                (song.artist || "Unknown Artist") +
+                " | Key: " + (song.key || "-") +
+                " | Tempo: " + (song.tempo || "-") + " BPM";
+        }
+
+        // Prepare transpose dropdown and reset it to the original key.
+        prepareTransposeOptions();
+
+        const originalKeyOption = toSelectorKey(song.key);
+
+        if (transposeSelector) {
+            transposeSelector.value = originalKeyOption;
         }
 
         if (originalKeyDisplay) {
@@ -1306,36 +1329,7 @@
 
         if (displayKeyDisplay) {
             displayKeyDisplay.textContent =
-                song.key || "Not specified";
-        }
-
-        if (songTempo) {
-            songTempo.textContent =
-                song.tempo
-                    ? song.tempo + " BPM"
-                    : "Not specified";
-        }
-
-        // Prepare transpose dropdown.
-        prepareTransposeOptions();
-
-        // Reset dropdown to original key.
-        if (transposeSelector) {
-            if (
-                song.key &&
-                !Array.from(transposeSelector.options).some(function (option) {
-                    return option.value === song.key;
-                })
-            ) {
-                const option = document.createElement("option");
-
-                option.value = song.key;
-                option.textContent = song.key;
-
-                transposeSelector.appendChild(option);
-            }
-
-            transposeSelector.value = song.key || "";
+                originalKeyOption || song.key || "Not specified";
         }
 
         // Musician default: Lyrics with Chords.
@@ -1490,7 +1484,7 @@
                     if (!currentSong || !transposeSelector) return;
 
                     transposeSelector.value =
-                        currentSong.key || "";
+                        toSelectorKey(currentSong.key);
 
                     renderTransposedChords();
                 }

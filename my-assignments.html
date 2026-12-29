@@ -341,17 +341,16 @@
     </div>
 </div>
 
-<!-- FULL-SCREEN SONG VIEWER -->
+<!-- FULL-SCREEN SONG VIEWER (matches song-library.html) -->
 <div class="modal fade" id="soloSongModal" tabindex="-1"
      aria-labelledby="soloSongTitle" aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-fullscreen">
-        <div class="modal-content border-0">
+    <div class="modal-dialog">
+        <div class="modal-content">
 
             <div class="solo-song-header">
 
                 <div class="container-fluid py-3">
 
-                    <!-- Title and header buttons -->
                     <div class="d-flex justify-content-between align-items-center gap-3">
 
                         <div class="flex-grow-1 min-width-0">
@@ -360,10 +359,10 @@
                         </div>
 
                         <div class="d-flex align-items-center gap-2 flex-shrink-0">
+
                             <button type="button"
                                     class="btn btn-outline-secondary font-control-btn"
                                     id="decreaseSongFont"
-                                    title="Decrease font size"
                                     aria-label="Decrease font size">
                                 A-
                             </button>
@@ -371,7 +370,6 @@
                             <button type="button"
                                     class="btn btn-outline-secondary font-control-btn"
                                     id="increaseSongFont"
-                                    title="Increase font size"
                                     aria-label="Increase font size">
                                 A+
                             </button>
@@ -379,96 +377,11 @@
                             <button type="button"
                                     class="btn btn-dark"
                                     data-bs-dismiss="modal"
-                                    aria-label="Close">
+                                    aria-label="Close viewer">
                                 <i class="bi bi-x-lg"></i>
                             </button>
+
                         </div>
-
-                    </div>
-
-                    <!-- Song metadata -->
-                    <div class="d-flex flex-wrap align-items-center gap-3 mt-3 small text-white">
-
-                        <div>
-                            <span class="text-white-50">Original Key:</span>
-                            <strong id="soloSongKey">-</strong>
-                        </div>
-
-                        <div id="soloSongDisplayKeyContainer">
-                            <span class="text-white-50">Display Key:</span>
-                            <strong id="soloSongDisplayKey">-</strong>
-                        </div>
-
-                        <div>
-                            <span class="text-white-50">BPM:</span>
-                            <strong id="soloSongTempo">-</strong>
-                        </div>
-
-                        <span class="badge bg-light text-dark border" id="soloSongFormat">
-                            Lyrics with Chords
-                        </span>
-
-                    </div>
-
-                    <!-- Display mode buttons -->
-                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3"
-                         id="soloSongDisplayModeControls">
-
-                        <button type="button"
-                                class="btn btn-outline-secondary btn-sm"
-                                id="soloSongLyricsButton"
-                                data-display-mode="lyrics"
-                                aria-pressed="false">
-                            <i class="bi bi-file-text me-1"></i> Lyrics Only
-                        </button>
-
-                        <button type="button"
-                                class="btn btn-secondary btn-sm active"
-                                id="soloSongChordsButton"
-                                data-display-mode="chords"
-                                aria-pressed="true">
-                            <i class="bi bi-music-note-list me-1"></i> Lyrics with Chords
-                        </button>
-
-                    </div>
-
-                    <!-- Transpose controls -->
-                    <div class="d-flex flex-wrap align-items-center gap-2 mt-3"
-                         id="soloSongTransposeControls">
-
-                        <label for="soloSongTransposeKey"
-                               class="form-label small fw-semibold mb-0 text-white">
-                            Transpose Key:
-                        </label>
-
-                        <select class="form-select form-select-sm"
-                                id="soloSongTransposeKey"
-                                style="width: 110px;">
-                            <option value="">Original</option>
-                            <option value="C">C</option>
-                            <option value="C#">C#</option>
-                            <option value="Db">Db</option>
-                            <option value="D">D</option>
-                            <option value="D#">D#</option>
-                            <option value="Eb">Eb</option>
-                            <option value="E">E</option>
-                            <option value="F">F</option>
-                            <option value="F#">F#</option>
-                            <option value="Gb">Gb</option>
-                            <option value="G">G</option>
-                            <option value="G#">G#</option>
-                            <option value="Ab">Ab</option>
-                            <option value="A">A</option>
-                            <option value="A#">A#</option>
-                            <option value="Bb">Bb</option>
-                            <option value="B">B</option>
-                        </select>
-
-                        <button type="button"
-                                class="btn btn-outline-secondary btn-sm"
-                                id="resetSongKey">
-                            <i class="bi bi-arrow-counterclockwise me-1"></i> Original Key
-                        </button>
 
                     </div>
 
@@ -476,12 +389,101 @@
 
             </div>
 
-            <!-- Scrollable viewer body with the song sheet inside -->
             <div class="solo-song-body" id="soloSongBody">
 
-                <div class="solo-song-content-wrapper" id="soloSongScrollArea">
+                <!-- Song display mode (same layout as Song Library) -->
+                <div class="container-fluid px-3 py-3 border-bottom bg-light"
+                     id="soloSongDisplayModeControls">
 
-                    <div id="soloSongYouTubeContainer" class="mb-3" style="display: none;"></div>
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+
+                        <span class="small fw-semibold">Song Display:</span>
+
+                        <div class="btn-group btn-group-sm"
+                             role="group"
+                             aria-label="Song display mode">
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="soloSongLyricsButton"
+                                    data-display-mode="lyrics"
+                                    aria-pressed="false">
+                                <i class="bi bi-file-text me-1"></i>
+                                Lyrics Only
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="soloSongChordsButton"
+                                    data-display-mode="chords"
+                                    aria-pressed="false">
+                                <i class="bi bi-music-note-list me-1"></i>
+                                Lyrics with Chords
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Change song key / auto transpose (shown in Lyrics with Chords) -->
+                <div class="container-fluid px-3 py-3 border-bottom bg-light d-none"
+                     id="soloSongTransposeControls">
+
+                    <div class="row g-2 align-items-end">
+
+                        <div class="col-12 col-sm-5 col-md-4">
+
+                            <label for="soloSongTransposeKey"
+                                   class="form-label small fw-semibold mb-1">
+                                <i class="bi bi-music-note me-1"></i>
+                                Change Song Key
+                            </label>
+
+                            <select class="form-select form-select-sm"
+                                    id="soloSongTransposeKey">
+                                <option value="C">C</option>
+                                <option value="Db">C# / Db</option>
+                                <option value="D">D</option>
+                                <option value="Eb">D# / Eb</option>
+                                <option value="E">E</option>
+                                <option value="F">F</option>
+                                <option value="Gb">F# / Gb</option>
+                                <option value="G">G</option>
+                                <option value="Ab">G# / Ab</option>
+                                <option value="A">A</option>
+                                <option value="Bb">A# / Bb</option>
+                                <option value="B">B</option>
+                            </select>
+
+                        </div>
+
+                        <div class="col-auto">
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    id="resetSongKey">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                Original Key
+                            </button>
+
+                        </div>
+
+                        <div class="col-12">
+                            <small class="text-muted">
+                                Original key: <strong id="soloSongKey">-</strong>
+                                | Display key: <strong id="soloSongDisplayKey">-</strong>
+                            </small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="solo-song-content-wrapper">
+
+                    <div id="soloSongVideoContainer" class="mb-3 d-none" hidden></div>
 
                     <pre id="soloSongContent" class="solo-song-content"></pre>
 

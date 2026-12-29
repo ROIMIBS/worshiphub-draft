@@ -523,6 +523,22 @@
             : SHARP_NOTES[normalizedIndex];
     }
 
+    // Map any key spelling (e.g. "F#") to the flat-key value
+    // used by the "Change Song Key" dropdown (e.g. "Gb").
+    function toSelectorKey(key) {
+        const match = String(key || "")
+            .trim()
+            .replace(/♯/g, "#")
+            .replace(/♭/g, "b")
+            .match(/^[A-G](?:#|b)?/i);
+
+        if (!match) return "C";
+
+        const index = getNoteIndex(match[0]);
+
+        return index < 0 ? "C" : FLAT_NOTES[index];
+    }
+
     function transposeSingleChord(chord, semitones, useFlats) {
         if (!chord || !semitones) {
             return chord;
@@ -722,7 +738,7 @@
             getElement("soloSongTransposeKey");
 
         if (transposeSelect) {
-            transposeSelect.value = originalSongKey;
+            transposeSelect.value = toSelectorKey(originalSongKey);
         }
 
         updateSongKeyDisplay();
@@ -743,7 +759,8 @@
         if (lyricsButton) {
             const active = currentDisplayMode === "lyrics";
 
-            lyricsButton.classList.toggle("active", active);
+            lyricsButton.classList.toggle("btn-primary", active);
+            lyricsButton.classList.toggle("btn-outline-secondary", !active);
             lyricsButton.setAttribute(
                 "aria-pressed",
                 String(active)
@@ -753,31 +770,32 @@
         if (chordsButton) {
             const active = currentDisplayMode === "chords";
 
-            chordsButton.classList.toggle("active", active);
+            chordsButton.classList.toggle("btn-primary", active);
+            chordsButton.classList.toggle("btn-outline-secondary", !active);
             chordsButton.setAttribute(
                 "aria-pressed",
                 String(active)
             );
         }
 
+        // Auto transpose controls appear only in Lyrics with Chords
+        // mode, and only when the song has chord content to transpose.
         const transposeControls =
             getElement("soloSongTransposeControls");
 
         if (transposeControls) {
+            const hasChords = Boolean(
+                String(currentSong?.chordContent || "").trim()
+            );
+
+            const showTransposeControls =
+                currentDisplayMode === "chords" && hasChords;
+
             transposeControls.classList.toggle(
                 "d-none",
-                currentDisplayMode !== "chords"
+                !showTransposeControls
             );
-        }
-
-        const formatElement =
-            getElement("soloSongFormat");
-
-        if (formatElement) {
-            formatElement.textContent =
-                currentDisplayMode === "lyrics"
-                    ? "Lyrics Only"
-                    : "Lyrics with Chords";
+            transposeControls.hidden = !showTransposeControls;
         }
     }
 
@@ -1430,7 +1448,6 @@
         // Song metadata.
         const titleElement = getElement("soloSongTitle");
         const artistElement = getElement("soloSongArtist");
-        const tempoElement = getElement("soloSongTempo");
 
         if (titleElement) {
             titleElement.textContent =
@@ -1439,12 +1456,9 @@
 
         if (artistElement) {
             artistElement.textContent =
-                song.artist || "Unknown Artist";
-        }
-
-        if (tempoElement) {
-            tempoElement.textContent =
-                song.tempo ? song.tempo + " BPM" : "Not specified";
+                (song.artist || "Unknown Artist") +
+                " | Key: " + (song.key || "-") +
+                " | Tempo: " + (song.tempo || "-") + " BPM";
         }
 
         // Original song key and selected display key.
@@ -1453,24 +1467,15 @@
             .replace(/♯/g, "#")
             .replace(/♭/g, "b");
 
-        currentDisplayKey = originalSongKey;
+        const originalKeyOption = toSelectorKey(originalSongKey);
+
+        currentDisplayKey = originalKeyOption;
 
         const transposeSelect =
             getElement("soloSongTransposeKey");
 
         if (transposeSelect) {
-            const matchingOption = Array.from(
-                transposeSelect.options
-            ).find(function (option) {
-                return option.value === originalSongKey;
-            });
-
-            if (matchingOption) {
-                transposeSelect.value = originalSongKey;
-            } else {
-                transposeSelect.value = "C";
-                currentDisplayKey = "C";
-            }
+            transposeSelect.value = originalKeyOption;
         }
 
         updateSongKeyDisplay();
@@ -1487,6 +1492,7 @@
 
         // Reset viewer scroll position.
         const scrollArea =
+            getElement("soloSongBody") ||
             getElement("soloSongScrollArea");
 
         if (scrollArea) {

@@ -332,48 +332,154 @@
     </div>
 </div>
 
-<!-- FULL-SCREEN LYRICS VIEWER -->
+<!-- FULL-SCREEN SONG VIEWER (matches song-library.html) -->
 <div class="modal fade" id="soloSongModal" tabindex="-1"
      aria-labelledby="soloSongTitle" aria-hidden="true" data-bs-backdrop="static">
-    <div class="modal-dialog modal-fullscreen">
-        <div class="modal-content border-0">
+    <div class="modal-dialog">
+        <div class="modal-content">
 
-            <div class="modal-header border-bottom px-4 py-3">
+            <div class="solo-song-header">
 
-                <div class="flex-grow-1">
-                    <h5 class="modal-title fw-bold mb-1" id="soloSongTitle">Song Title</h5>
+                <div class="container-fluid py-3">
 
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <span class="text-muted small" id="soloSongArtist">Artist</span>
+                    <div class="d-flex justify-content-between align-items-center gap-3">
 
-                        <span class="badge bg-primary">
-                            <i class="bi bi-mic me-1"></i>
-                            <span id="soloSongFormat">Lyrics Only</span>
-                        </span>
+                        <div class="flex-grow-1 min-width-0">
+                            <h5 class="fw-bold mb-1" id="soloSongTitle">Song Title</h5>
+                            <small id="soloSongArtist">Artist</small>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2 flex-shrink-0">
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary font-control-btn"
+                                    id="decreaseSongFont"
+                                    aria-label="Decrease font size">
+                                A-
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary font-control-btn"
+                                    id="increaseSongFont"
+                                    aria-label="Increase font size">
+                                A+
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-dark"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Close viewer">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+
+                        </div>
+
                     </div>
-                </div>
 
-                <div class="d-flex align-items-center gap-2 me-3">
-                    <button type="button" class="btn btn-outline-secondary btn-sm"
-                            id="decreaseSongFont" title="Decrease font size">A-</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm"
-                            id="increaseSongFont" title="Increase font size">A+</button>
                 </div>
-
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
 
             </div>
 
-            <div class="modal-body p-0" id="soloSongScrollArea">
-                <div class="solo-song-viewer-container">
-                    <pre id="soloSongContent" class="solo-song-content">Song lyrics will appear here.</pre>
-                </div>
-            </div>
+            <div class="solo-song-body" id="soloSongBody">
 
-            <div class="modal-footer border-top">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <i class="bi bi-arrow-left me-1"></i> Back to Assignment Details
-                </button>
+                <!-- Song display mode (same layout as Song Library) -->
+                <div class="container-fluid px-3 py-3 border-bottom bg-light"
+                     id="soloSongDisplayModeControls">
+
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+
+                        <span class="small fw-semibold">Song Display:</span>
+
+                        <div class="btn-group btn-group-sm"
+                             role="group"
+                             aria-label="Song display mode">
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="soloSongLyricsButton"
+                                    data-display-mode="lyrics"
+                                    aria-pressed="false">
+                                <i class="bi bi-file-text me-1"></i>
+                                Lyrics Only
+                            </button>
+
+                            <button type="button"
+                                    class="btn btn-outline-secondary"
+                                    id="soloSongChordsButton"
+                                    data-display-mode="chords"
+                                    aria-pressed="false">
+                                <i class="bi bi-music-note-list me-1"></i>
+                                Lyrics with Chords
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- Change song key / auto transpose (shown in Lyrics with Chords) -->
+                <div class="container-fluid px-3 py-3 border-bottom bg-light d-none"
+                     id="soloSongTransposeControls">
+
+                    <div class="row g-2 align-items-end">
+
+                        <div class="col-12 col-sm-5 col-md-4">
+
+                            <label for="soloSongTransposeKey"
+                                   class="form-label small fw-semibold mb-1">
+                                <i class="bi bi-music-note me-1"></i>
+                                Change Song Key
+                            </label>
+
+                            <select class="form-select form-select-sm"
+                                    id="soloSongTransposeKey">
+                                <option value="C">C</option>
+                                <option value="Db">C# / Db</option>
+                                <option value="D">D</option>
+                                <option value="Eb">D# / Eb</option>
+                                <option value="E">E</option>
+                                <option value="F">F</option>
+                                <option value="Gb">F# / Gb</option>
+                                <option value="G">G</option>
+                                <option value="Ab">G# / Ab</option>
+                                <option value="A">A</option>
+                                <option value="Bb">A# / Bb</option>
+                                <option value="B">B</option>
+                            </select>
+
+                        </div>
+
+                        <div class="col-auto">
+
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    id="resetSongKey">
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                Original Key
+                            </button>
+
+                        </div>
+
+                        <div class="col-12">
+                            <small class="text-muted">
+                                Original key: <strong id="soloSongKey">-</strong>
+                                | Display key: <strong id="soloSongDisplayKey">-</strong>
+                            </small>
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="solo-song-content-wrapper">
+
+                    <div id="soloSongVideoContainer" class="mb-3 d-none" hidden></div>
+
+                    <pre id="soloSongContent" class="solo-song-content"></pre>
+
+                </div>
+
             </div>
 
         </div>
