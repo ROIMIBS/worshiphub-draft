@@ -12,6 +12,8 @@
 
 <body class="dashboard-page">
 
+<a class="skip-link" href="#mainContent">Skip to main content</a>
+
 <div class="dashboard-wrapper">
 
     <aside class="dashboard-sidebar" id="dashboardSidebar">
@@ -93,13 +95,22 @@
                 </div>
             </div>
 
-            <div class="d-flex align-items-center gap-3">
-                <span class="small text-muted" id="userEmail"></span>
+            <div class="admin-user-info">
+
+                <div class="text-end">
+                    <strong class="d-block" id="userName">Loading...</strong>
+                    <small class="text-muted" id="userEmail"></small>
+                </div>
+
+                <div class="admin-avatar">
+                    <i class="bi bi-person"></i>
+                </div>
+
             </div>
 
         </header>
 
-        <main class="dashboard-content">
+        <main class="dashboard-content" id="mainContent" tabindex="-1">
 
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
                 <div>
@@ -566,6 +577,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script src="js/config.js"></script>
+<script src="js/shared.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/dashboard.js"></script>
 <script src="js/mobile-sidebar.js"></script>
