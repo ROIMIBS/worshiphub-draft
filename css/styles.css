@@ -3285,3 +3285,224 @@ body::-webkit-scrollbar,
     }
 }
 
+
+/* =========================================
+   WORSHIPHUB - MY ASSIGNMENTS UI
+   Your Assigned Activities
+   ========================================= */
+
+#assignmentsContainer {
+    --assignment-orange: #d65a28;
+    --assignment-teal: #005556;
+    row-gap: 1.25rem;
+}
+
+/* Assignment card */
+#assignmentsContainer > div > .card {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    background: #ffffff;
+    border: 1px solid #e9eef0 !important;
+    border-radius: 18px;
+    box-shadow: 0 4px 18px rgba(25, 45, 55, 0.055) !important;
+    transition:
+        transform 0.25s ease,
+        box-shadow 0.25s ease,
+        border-color 0.25s ease;
+}
+
+/* Orange to teal top accent */
+#assignmentsContainer > div > .card::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 4px;
+    background: linear-gradient(
+        90deg,
+        var(--assignment-orange),
+        var(--assignment-teal)
+    );
+}
+
+/* Card hover */
+#assignmentsContainer > div > .card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(0, 85, 86, 0.2) !important;
+    box-shadow: 0 12px 28px rgba(25, 45, 55, 0.10) !important;
+}
+
+#assignmentsContainer > div > .card .card-body {
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem !important;
+}
+
+/* Activity heading */
+#assignmentsContainer .card-body > .d-flex:first-child {
+    gap: 12px;
+}
+
+#assignmentsContainer .card-body > .d-flex:first-child > div {
+    min-width: 0;
+}
+
+#assignmentsContainer .card-body > .d-flex:first-child .small {
+    color: #849198 !important;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+#assignmentsContainer .card-body h5 {
+    color: #263238;
+    font-size: 1.15rem;
+    font-weight: 750;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* Status badge */
+#assignmentsContainer .card-body > .d-flex:first-child .badge {
+    flex-shrink: 0;
+    padding: 0.45rem 0.75rem;
+    border-radius: 50px;
+    font-size: 0.7rem;
+    font-weight: 700;
+}
+
+/* Schedule information */
+#assignmentsContainer .card-body > .mb-2,
+#assignmentsContainer .card-body > .mb-3 {
+    color: #58666d;
+    font-size: 0.88rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#assignmentsContainer .card-body > .mb-2 i,
+#assignmentsContainer .card-body > .mb-3 i {
+    width: 18px;
+    color: var(--assignment-teal) !important;
+    font-size: 0.95rem;
+}
+
+/* Divider */
+#assignmentsContainer .card-body hr {
+    margin: 0.65rem 0 1.1rem;
+    border-color: #edf0f2;
+    opacity: 1;
+}
+
+/* Section labels */
+#assignmentsContainer .card-body .small.text-muted {
+    color: #849198 !important;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+}
+
+/* Musical part badge */
+#assignmentsContainer .card-body .text-bg-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0.5rem 0.8rem;
+    color: #005556 !important;
+    background: #e8f3f2 !important;
+    border: 1px solid #d4e9e7;
+    border-radius: 8px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    white-space: normal;
+}
+
+/* Assigned song badges */
+#assignmentsContainer .card-body .badge.bg-light {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.45rem 0.65rem;
+    margin-right: 0.35rem !important;
+    color: #46545a !important;
+    background: #f5f7f8 !important;
+    border: 1px solid #e8edef !important;
+    border-radius: 7px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    white-space: normal;
+    text-align: left;
+}
+
+#assignmentsContainer .card-body .badge.bg-light i {
+    color: var(--assignment-orange);
+}
+
+/* Weekly lineup spacing */
+#assignmentsContainer .card-body > button {
+    margin-top: auto;
+}
+
+#assignmentsContainer .view-assignment-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 43px;
+    margin-top: 1.1rem;
+    padding: 0.65rem 1rem;
+    color: #ffffff;
+    background: linear-gradient(
+        100deg,
+        var(--assignment-orange),
+        var(--assignment-teal)
+    );
+    border: none;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    font-weight: 700;
+    transition:
+        filter 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+#assignmentsContainer .view-assignment-btn:hover {
+    color: #ffffff;
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 5px 14px rgba(0, 85, 86, 0.18);
+}
+
+/* Empty state */
+#assignmentsContainer .card.text-center {
+    border-radius: 18px;
+    padding: 1.5rem;
+}
+
+#assignmentsContainer .card.text-center i {
+    color: #aab7bc !important;
+}
+
+/* Mobile */
+@media (max-width: 576px) {
+    #assignmentsContainer > div > .card .card-body {
+        padding: 1.15rem !important;
+    }
+
+    #assignmentsContainer .card-body h5 {
+        font-size: 1.02rem;
+    }
+
+    #assignmentsContainer .card-body > .mb-2,
+    #assignmentsContainer .card-body > .mb-3 {
+        font-size: 0.82rem;
+    }
+
+    #assignmentsContainer .view-assignment-btn {
+        min-height: 45px;
+    }
+}
+

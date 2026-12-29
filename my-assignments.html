@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -8,9 +9,7 @@
 
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
-
     <link rel="stylesheet" href="css/styles.css">
-    <link rel="stylesheet" href="css/solo-song-viewer.css">
 </head>
 
 <body class="dashboard-page">
@@ -21,22 +20,25 @@
         <aside class="dashboard-sidebar" id="dashboardSidebar">
 
             <div class="sidebar-brand">
-                <div class="brand-icon">
+                <div class="sidebar-brand-icon">
                     <i class="bi bi-music-note-beamed"></i>
                 </div>
                 <span>WorshipHub</span>
             </div>
 
-            <p class="sidebar-label">MUSICIAN MENU</p>
+            <div class="sidebar-menu-label" id="sidebarMenuLabel">
+                MUSICIAN MENU
+            </div>
 
-            <nav class="sidebar-nav">
+            <nav class="sidebar-nav" id="sidebarNav">
+
                 <a href="musician-dashboard.html" class="sidebar-link">
                     <i class="bi bi-grid"></i>
                     <span>Dashboard</span>
                 </a>
 
                 <a href="my-assignments.html" class="sidebar-link active">
-                    <i class="bi bi-person-check"></i>
+                    <i class="bi bi-calendar-check"></i>
                     <span>My Assignments</span>
                 </a>
 
@@ -49,381 +51,741 @@
                     <i class="bi bi-bell"></i>
                     <span>Notifications</span>
                 </a>
+
             </nav>
 
-            <!-- ACCOUNT -->
             <div class="sidebar-bottom">
-                <p class="sidebar-label">ACCOUNT</p>
 
-                <a href="my-profile.html" class="sidebar-link">
+                <a href="profile.html" class="sidebar-link">
                     <i class="bi bi-person-circle"></i>
                     <span>My Profile</span>
                 </a>
 
-                <button type="button"
-                        class="sidebar-link border-0 bg-transparent w-100 text-start"
-                        id="logoutBtn">
+                <button
+                    type="button"
+                    class="sidebar-link logout-btn"
+                    id="logoutBtn">
+
                     <i class="bi bi-box-arrow-right"></i>
                     <span>Logout</span>
+
                 </button>
+
             </div>
 
         </aside>
 
         <!-- MAIN CONTENT -->
-        <div class="dashboard-main">
+        <main class="dashboard-main">
 
             <!-- TOPBAR -->
             <header class="dashboard-topbar">
 
-                <div class="topbar-heading-group">
-                    <button type="button"
-                            class="mobile-sidebar-toggle"
-                            id="mobileSidebarToggle"
-                            aria-label="Open navigation menu"
-                            aria-expanded="false"
-                            aria-controls="dashboardSidebar">
+                <div class="d-flex align-items-center gap-3">
+
+                    <button
+                        type="button"
+                        class="btn btn-light sidebar-toggle-btn"
+                        id="sidebarToggle"
+                        aria-label="Toggle sidebar">
+
                         <i class="bi bi-list"></i>
+
                     </button>
 
                     <div>
-                        <h5 class="mb-1">My Assignments</h5>
-                        <small class="text-muted">Musician Workspace</small>
+                        <h5 class="mb-0 fw-bold" id="pageTopTitle">
+                            My Assignments
+                        </h5>
+
+                        <small class="text-muted" id="pageTopSubtitle">
+                            View your worship team assignments
+                        </small>
                     </div>
+
                 </div>
 
-                <div class="admin-user-info">
+                <div class="d-flex align-items-center gap-2">
+
                     <div class="text-end">
-                        <strong class="d-block" id="userName">Loading...</strong>
-                        <small class="text-muted" id="userEmail">Musician</small>
+                        <div class="fw-semibold" id="userName">
+                            Musician
+                        </div>
+
+                        <small class="text-muted" id="userRole">
+                            Musician
+                        </small>
                     </div>
 
-                    <div class="admin-avatar">
-                        <i class="bi bi-person"></i>
+                    <div class="user-avatar">
+                        <i class="bi bi-person-fill"></i>
                     </div>
+
                 </div>
 
             </header>
 
             <!-- PAGE CONTENT -->
-            <main class="dashboard-content">
+            <section class="dashboard-content">
 
+                <!-- PAGE HEADING -->
                 <div class="mb-4">
-                    <h2 class="mb-1">My Assignments</h2>
+
+                    <h4 class="fw-bold mb-1">
+                        My Assignments
+                    </h4>
+
                     <p class="text-muted mb-0">
-                        View your worship schedules, assigned songs, and chord arrangements.
+                        View your assigned schedules, songs, and weekly worship team lineup.
                     </p>
+
                 </div>
 
-                <!-- STATISTICS -->
+                <!-- ASSIGNMENT SUMMARY -->
                 <div class="row g-3 mb-4">
 
                     <div class="col-md-4">
-                        <div class="dashboard-stat-card">
+                        <div class="dashboard-card h-100">
+
                             <div class="d-flex justify-content-between align-items-center">
+
                                 <div>
-                                    <p>Total Assignments</p>
-                                    <h3 id="totalAssignments">0</h3>
-                                    <small class="text-muted">All assigned services</small>
+                                    <small class="text-muted">
+                                        Total Assignments
+                                    </small>
+
+                                    <h3
+                                        class="fw-bold mb-0"
+                                        id="totalAssignments">
+                                        0
+                                    </h3>
                                 </div>
-                                <div class="stat-icon orange">
-                                    <i class="bi bi-person-check"></i>
+
+                                <div class="stat-icon">
+                                    <i class="bi bi-calendar-check"></i>
                                 </div>
+
                             </div>
+
                         </div>
                     </div>
 
                     <div class="col-md-4">
-                        <div class="dashboard-stat-card">
+                        <div class="dashboard-card h-100">
+
                             <div class="d-flex justify-content-between align-items-center">
+
                                 <div>
-                                    <p>Upcoming Assignments</p>
-                                    <h3 id="upcomingAssignments">0</h3>
-                                    <small class="text-muted">Upcoming services</small>
+                                    <small class="text-muted">
+                                        Upcoming
+                                    </small>
+
+                                    <h3
+                                        class="fw-bold mb-0"
+                                        id="upcomingAssignments">
+                                        0
+                                    </h3>
                                 </div>
-                                <div class="stat-icon teal">
-                                    <i class="bi bi-calendar-event"></i>
+
+                                <div class="stat-icon">
+                                    <i class="bi bi-clock-history"></i>
                                 </div>
+
                             </div>
+
                         </div>
                     </div>
 
                     <div class="col-md-4">
-                        <div class="dashboard-stat-card">
+                        <div class="dashboard-card h-100">
+
                             <div class="d-flex justify-content-between align-items-center">
+
                                 <div>
-                                    <p>Assigned Songs</p>
-                                    <h3 id="totalAssignedSongs">0</h3>
-                                    <small class="text-muted">Songs to prepare</small>
+                                    <small class="text-muted">
+                                        Completed
+                                    </small>
+
+                                    <h3
+                                        class="fw-bold mb-0"
+                                        id="completedAssignments">
+                                        0
+                                    </h3>
                                 </div>
-                                <div class="stat-icon purple">
-                                    <i class="bi bi-music-note-list"></i>
+
+                                <div class="stat-icon">
+                                    <i class="bi bi-check-circle"></i>
                                 </div>
+
                             </div>
+
                         </div>
                     </div>
 
                 </div>
 
                 <!-- SEARCH AND FILTER -->
-                <div class="dashboard-panel mb-4">
-                    <div class="row g-3 align-items-center">
+                <div class="dashboard-card mb-4">
 
-                        <div class="col-md-7">
-                            <label for="assignmentSearch" class="form-label small fw-semibold">
-                                Search assignments
+                    <div class="row g-3">
+
+                        <div class="col-md-8">
+
+                            <label
+                                for="assignmentSearch"
+                                class="form-label fw-semibold">
+
+                                Search Assignments
+
                             </label>
-                            <input type="search"
-                                   class="form-control"
-                                   id="assignmentSearch"
-                                   placeholder="Search schedule, song, or musical part...">
-                        </div>
 
-                        <div class="col-md-5">
-                            <label for="assignmentStatusFilter" class="form-label small fw-semibold">
-                                Filter by status
-                            </label>
-                            <select class="form-select" id="assignmentStatusFilter">
-                                <option value="all">All Assignments</option>
-                                <option value="Upcoming">Upcoming</option>
-                                <option value="Completed">Completed</option>
-                            </select>
-                        </div>
+                            <div class="input-group">
 
-                    </div>
-                </div>
-
-                <!-- ASSIGNMENT LIST -->
-                <div class="d-flex justify-content-between align-items-center mb-3">
-                    <h5 class="fw-bold mb-0">Your Assigned Activities</h5>
-                    <span class="small text-muted" id="assignmentCount">0 assignments</span>
-                </div>
-
-                <div id="assignmentsContainer" class="row g-3"></div>
-
-            </main>
-
-        </div>
-
-    </div>
-
-    <!-- MOBILE SIDEBAR BACKDROP -->
-    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
-
-    <!-- ASSIGNMENT DETAILS MODAL -->
-    <div class="modal fade" id="assignmentDetailsModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content border-0 shadow">
-
-                <div class="modal-header">
-                    <h5 class="modal-title fw-bold">Assignment Details</h5>
-                    <button type="button"
-                            class="btn-close"
-                            data-bs-dismiss="modal"
-                            aria-label="Close"></button>
-                </div>
-
-                <div class="modal-body">
-
-                    <h5 class="fw-bold mb-1" id="detailActivity">Activity Name</h5>
-                    <p class="text-muted small mb-3" id="detailDate">Activity Date</p>
-
-                    <hr>
-
-                    <div class="mb-3">
-                        <span class="small text-muted">Location</span>
-                        <p class="fw-semibold mb-0" id="detailLocation">-</p>
-                    </div>
-
-                    <div class="mb-3">
-                        <span class="small text-muted">Assigned Musical Part</span>
-                        <p class="fw-semibold mb-0" id="detailPart">-</p>
-                    </div>
-
-                    <div class="mb-3">
-                        <span class="small text-muted">Assignment Status</span>
-                        <p class="mb-0" id="detailStatus">-</p>
-                    </div>
-
-                    <hr>
-
-                    <h6 class="fw-bold mb-3">
-                        <i class="bi bi-music-note-list me-1"></i>
-                        Assigned Songs
-                    </h6>
-
-                    <div id="detailSongs"></div>
-
-                    <hr>
-
-                    <div id="detailSongChords">
-                        <h6 class="fw-bold mb-2">
-                            <i class="bi bi-music-note-beamed me-1"></i>
-                            Song Chords
-                        </h6>
-
-                        <label for="assignedSongSelector" class="form-label small fw-semibold">
-                            Select Assigned Song
-                        </label>
-
-                        <select class="form-select" id="assignedSongSelector">
-                            <option value="">No songs available</option>
-                        </select>
-
-                        <p class="small text-muted mt-2 mb-0">
-                            Select a song or tap an assigned song above to open
-                            its full-screen chord viewer.
-                        </p>
-                    </div>
-
-                    <hr>
-
-                    <div class="mt-3">
-                        <span class="small text-muted">Additional Notes</span>
-                        <p class="mb-0" id="detailNotes">No additional notes.</p>
-                    </div>
-
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        Close
-                    </button>
-                </div>
-
-            </div>
-        </div>
-    </div>
-
-    <!-- FULL-SCREEN CHORD VIEWER -->
-    <div class="modal fade" id="soloSongModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-fullscreen m-0">
-            <div class="modal-content solo-song-modal-content">
-
-                <header class="solo-song-header">
-                    <div class="container-fluid px-3 px-md-4 py-3">
-
-                        <div class="d-flex justify-content-between align-items-start gap-3">
-
-                            <div class="min-w-0">
-
-                                <span class="badge bg-primary mb-2" id="soloSongFormat">
-                                    Chords Only
+                                <span class="input-group-text bg-white">
+                                    <i class="bi bi-search"></i>
                                 </span>
 
-                                <h4 class="fw-bold mb-1" id="soloSongTitle">Song Title</h4>
+                                <input
+                                    type="search"
+                                    class="form-control"
+                                    id="assignmentSearch"
+                                    placeholder="Search activity, schedule, song, or team member...">
 
-                                <p class="text-muted mb-2" id="soloSongArtist">Artist</p>
+                            </div>
 
-                                <div class="d-flex flex-wrap gap-3 small text-muted">
-                                    <span>
-                                        <i class="bi bi-music-note me-1"></i>
-                                        Original Key:
-                                        <strong id="soloSongKey">-</strong>
-                                    </span>
+                        </div>
 
-                                    <span>
-                                        <i class="bi bi-arrow-left-right me-1"></i>
-                                        Display Key:
-                                        <strong id="soloSongDisplayKey">-</strong>
-                                    </span>
+                        <div class="col-md-4">
 
-                                    <span>
-                                        <i class="bi bi-speedometer2 me-1"></i>
-                                        Tempo:
-                                        <strong id="soloSongTempo">-</strong>
-                                    </span>
+                            <label
+                                for="assignmentStatusFilter"
+                                class="form-label fw-semibold">
+
+                                Assignment Status
+
+                            </label>
+
+                            <select
+                                class="form-select"
+                                id="assignmentStatusFilter">
+
+                                <option value="all">
+                                    All Assignments
+                                </option>
+
+                                <option value="upcoming">
+                                    Upcoming
+                                </option>
+
+                                <option value="completed">
+                                    Completed
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- ASSIGNMENTS -->
+                <div id="assignmentsContainer">
+
+                    <div class="text-center py-5">
+
+                        <div
+                            class="spinner-border text-secondary"
+                            role="status">
+                        </div>
+
+                        <p class="text-muted mt-3 mb-0">
+                            Loading assignments...
+                        </p>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- =========================================
+         ASSIGNMENT DETAILS MODAL
+    ========================================== -->
+    <div
+        class="modal fade"
+        id="assignmentDetailsModal"
+        tabindex="-1"
+        aria-labelledby="assignmentDetailsModalLabel"
+        aria-hidden="true">
+
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+
+            <div class="modal-content">
+
+                <!-- MODAL HEADER -->
+                <div class="modal-header">
+
+                    <div>
+                        <h5
+                            class="modal-title fw-bold"
+                            id="assignmentDetailsModalLabel">
+
+                            Assignment Details
+
+                        </h5>
+
+                        <small class="text-muted">
+                            View your assignment information
+                        </small>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="btn-close"
+                        data-bs-dismiss="modal"
+                        aria-label="Close">
+                    </button>
+
+                </div>
+
+                <!-- MODAL BODY -->
+                <div class="modal-body">
+
+                    <!-- SCHEDULE INFORMATION -->
+                    <div class="mb-4">
+
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-calendar-event me-2"></i>
+                            Schedule Information
+                        </h6>
+
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+
+                                <small class="text-muted d-block">
+                                    Activity
+                                </small>
+
+                                <div
+                                    class="fw-semibold"
+                                    id="detailActivity">
+                                    -
                                 </div>
 
                             </div>
 
-                            <button type="button"
-                                    class="btn btn-outline-secondary flex-shrink-0"
-                                    data-bs-dismiss="modal"
-                                    aria-label="Close chord viewer">
-                                <i class="bi bi-x-lg me-1"></i>
-                                <span class="d-none d-sm-inline">Close</span>
-                            </button>
+                            <div class="col-md-6">
 
-                        </div>
+                                <small class="text-muted d-block">
+                                    Date and Time
+                                </small>
 
-                        <!-- KEY TRANSPOSITION -->
-                        <div class="row g-2 align-items-end mt-2">
+                                <div
+                                    class="fw-semibold"
+                                    id="detailDate">
+                                    -
+                                </div>
 
-                            <div class="col-12 col-sm-5 col-md-4">
-                                <label for="soloSongTransposeKey"
-                                       class="form-label small fw-semibold mb-1">
-                                    Change Song Key
-                                </label>
-
-                                <select class="form-select form-select-sm"
-                                        id="soloSongTransposeKey">
-                                    <option value="">Select key</option>
-                                    <option value="C">C</option>
-                                    <option value="C#">C# / Db</option>
-                                    <option value="D">D</option>
-                                    <option value="D#">D# / Eb</option>
-                                    <option value="E">E</option>
-                                    <option value="F">F</option>
-                                    <option value="F#">F# / Gb</option>
-                                    <option value="G">G</option>
-                                    <option value="G#">G# / Ab</option>
-                                    <option value="A">A</option>
-                                    <option value="A#">A# / Bb</option>
-                                    <option value="B">B</option>
-                                </select>
                             </div>
 
-                            <div class="col-auto">
-                                <button type="button"
-                                        class="btn btn-sm btn-outline-secondary"
-                                        id="resetSongKey">
-                                    <i class="bi bi-arrow-counterclockwise me-1"></i>
-                                    Original Key
-                                </button>
+                            <div class="col-md-6">
+
+                                <small class="text-muted d-block">
+                                    Location
+                                </small>
+
+                                <div
+                                    class="fw-semibold"
+                                    id="detailLocation">
+                                    -
+                                </div>
+
                             </div>
 
-                        </div>
+                            <div class="col-md-6">
 
-                        <!-- TEXT SIZE -->
-                        <div class="d-flex justify-content-end align-items-center gap-2 mt-3">
-                            <span class="small text-muted me-1">Text size</span>
+                                <small class="text-muted d-block">
+                                    Assigned Position
+                                </small>
 
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-secondary font-control-btn"
-                                    id="decreaseSongFont"
-                                    aria-label="Decrease font size">
-                                A−
-                            </button>
+                                <div
+                                    class="fw-semibold"
+                                    id="detailPart">
+                                    -
+                                </div>
 
-                            <button type="button"
-                                    class="btn btn-sm btn-outline-secondary font-control-btn"
-                                    id="increaseSongFont"
-                                    aria-label="Increase font size">
-                                A+
-                            </button>
+                            </div>
+
+                            <div class="col-md-6">
+
+                                <small class="text-muted d-block">
+                                    Status
+                                </small>
+
+                                <div id="detailStatus">
+                                    -
+                                </div>
+
+                            </div>
+
                         </div>
 
                     </div>
-                </header>
 
-                <main class="solo-song-body" id="soloSongScrollArea">
-                    <div class="solo-song-content-wrapper">
-                        <pre id="soloSongContent" class="solo-song-content">Chord content will appear here.</pre>
+                    <hr>
+
+                    <!-- WEEKLY WORSHIP TEAM LINEUP -->
+                    <div
+                        class="mb-4"
+                        id="weeklyLineupSection">
+
+                        <h6 class="fw-bold mb-3">
+                            <i class="bi bi-people me-2"></i>
+                            Weekly Worship Team Lineup
+                        </h6>
+
+                        <div id="weeklyLineupContainer">
+
+                            <p class="text-muted mb-0">
+                                No lineup information available.
+                            </p>
+
+                        </div>
+
                     </div>
-                </main>
+
+                    <hr>
+
+                    <!-- ASSIGNED SONGS -->
+                    <div class="mb-4">
+
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+
+                            <h6 class="fw-bold mb-0">
+                                <i class="bi bi-music-note-list me-2"></i>
+                                Assigned Songs
+                            </h6>
+
+                        </div>
+
+                        <div id="detailSongs">
+
+                            <p class="text-muted mb-0">
+                                No songs assigned.
+                            </p>
+
+                        </div>
+
+                        <div
+                            id="assignedSongSelector"
+                            class="mt-3">
+                        </div>
+
+                    </div>
+
+                    <hr>
+
+                    <!-- NOTES -->
+                    <div>
+
+                        <h6 class="fw-bold mb-2">
+                            <i class="bi bi-card-text me-2"></i>
+                            Notes and Instructions
+                        </h6>
+
+                        <div
+                            id="detailNotes"
+                            class="text-muted">
+
+                            No additional notes.
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- MODAL FOOTER -->
+                <div class="modal-footer">
+
+                    <button
+                        type="button"
+                        class="btn btn-secondary"
+                        data-bs-dismiss="modal">
+
+                        Close
+
+                    </button>
+
+                </div>
 
             </div>
+
         </div>
+
     </div>
 
-    <!-- BOOTSTRAP -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- =========================================
+         FULL-SCREEN SONG VIEWER
+    ========================================== -->
+    <div
+        class="modal fade"
+        id="soloSongModal"
+        tabindex="-1"
+        aria-labelledby="soloSongTitle"
+        aria-hidden="true">
 
-    <!-- SUPABASE -->
+        <div class="modal-dialog modal-fullscreen">
+
+            <div class="modal-content solo-song-modal-content">
+
+                <!-- SONG VIEWER HEADER -->
+                <div class="solo-song-header">
+
+                    <div class="container-fluid py-3">
+
+                        <!-- TITLE AND HEADER BUTTONS -->
+                        <div class="d-flex justify-content-between align-items-center gap-3">
+
+                            <!-- SONG TITLE -->
+                            <div class="flex-grow-1 min-width-0">
+
+                                <h5
+                                    class="fw-bold mb-1"
+                                    id="soloSongTitle">
+
+                                    Song Title
+
+                                </h5>
+
+                                <small id="soloSongArtist">
+                                    Artist
+                                </small>
+
+                            </div>
+
+                            <!-- FONT SIZE AND CLOSE BUTTONS -->
+                            <div class="d-flex align-items-center gap-2 flex-shrink-0">
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary font-control-btn"
+                                    id="decreaseSongFont"
+                                    title="Decrease font size"
+                                    aria-label="Decrease font size">
+
+                                    A-
+
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-outline-secondary font-control-btn"
+                                    id="increaseSongFont"
+                                    title="Increase font size"
+                                    aria-label="Increase font size">
+
+                                    A+
+
+                                </button>
+
+                                <button
+                                    type="button"
+                                    class="btn btn-dark"
+                                    data-bs-dismiss="modal"
+                                    aria-label="Close">
+
+                                    <i class="bi bi-x-lg"></i>
+
+                                </button>
+
+                            </div>
+
+                        </div>
+
+                        <!-- SONG METADATA -->
+                        <div class="d-flex flex-wrap align-items-center gap-3 mt-3">
+
+                            <div class="small">
+
+                                <span class="text-muted">
+                                    Original Key:
+                                </span>
+
+                                <strong id="soloSongKey">
+                                    -
+                                </strong>
+
+                            </div>
+
+                            <div
+                                class="small"
+                                id="soloSongDisplayKeyContainer">
+
+                                <span class="text-muted">
+                                    Display Key:
+                                </span>
+
+                                <strong id="soloSongDisplayKey">
+                                    -
+                                </strong>
+
+                            </div>
+
+                            <div class="small">
+
+                                <span class="text-muted">
+                                    BPM:
+                                </span>
+
+                                <strong id="soloSongTempo">
+                                    -
+                                </strong>
+
+                            </div>
+
+                            <span
+                                class="badge bg-light text-dark border"
+                                id="soloSongFormat">
+
+                                Lyrics with Chords
+
+                            </span>
+
+                        </div>
+
+                        <!-- DISPLAY MODE BUTTONS -->
+                        <div
+                            class="d-flex flex-wrap align-items-center gap-2 mt-3"
+                            id="soloSongDisplayModeControls">
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-secondary btn-sm"
+                                id="soloSongLyricsButton"
+                                data-display-mode="lyrics"
+                                aria-pressed="false">
+
+                                <i class="bi bi-file-text me-1"></i>
+                                Lyrics Only
+
+                            </button>
+
+                            <button
+                                type="button"
+                                class="btn btn-secondary btn-sm active"
+                                id="soloSongChordsButton"
+                                data-display-mode="chords"
+                                aria-pressed="true">
+
+                                <i class="bi bi-music-note-list me-1"></i>
+                                Lyrics with Chords
+
+                            </button>
+
+                        </div>
+
+                        <!-- TRANSPOSE CONTROLS -->
+                        <div
+                            class="d-flex flex-wrap align-items-center gap-2 mt-3"
+                            id="soloSongTransposeControls">
+
+                            <label
+                                for="soloSongTransposeKey"
+                                class="form-label small fw-semibold mb-0">
+
+                                Transpose Key:
+
+                            </label>
+
+                            <select
+                                class="form-select form-select-sm"
+                                id="soloSongTransposeKey"
+                                style="width: 100px;">
+
+                                <option value="">
+                                    Original
+                                </option>
+
+                                <option value="C">C</option>
+                                <option value="C#">C#</option>
+                                <option value="Db">Db</option>
+                                <option value="D">D</option>
+                                <option value="D#">D#</option>
+                                <option value="Eb">Eb</option>
+                                <option value="E">E</option>
+                                <option value="F">F</option>
+                                <option value="F#">F#</option>
+                                <option value="Gb">Gb</option>
+                                <option value="G">G</option>
+                                <option value="G#">G#</option>
+                                <option value="Ab">Ab</option>
+                                <option value="A">A</option>
+                                <option value="A#">A#</option>
+                                <option value="Bb">Bb</option>
+                                <option value="B">B</option>
+
+                            </select>
+
+                            <button
+                                type="button"
+                                class="btn btn-outline-secondary btn-sm"
+                                id="resetSongKey">
+
+                                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                                Original Key
+
+                            </button>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- SONG VIEWER BODY -->
+                <div
+                    class="solo-song-body"
+                    id="soloSongScrollArea">
+
+                    <div class="solo-song-content-wrapper">
+
+                        <!-- YOUTUBE VIDEO -->
+                        <div
+                            id="soloSongYouTubeContainer"
+                            class="mb-3"
+                            style="display: none;">
+
+                        </div>
+
+                        <!-- SONG CONTENT -->
+                        <pre
+                            id="soloSongContent"
+                            class="solo-song-content"></pre>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- =========================================
+         SCRIPTS
+    ========================================== -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-    <!-- WORSHIPHUB SCRIPTS -->
     <script src="js/config.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/dashboard.js"></script>
