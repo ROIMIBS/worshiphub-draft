@@ -90,7 +90,7 @@
     const assignmentsContainer = $("assignmentsContainer");
     const searchInput = $("assignmentSearch");
     const statusFilter = $("assignmentStatusFilter");
-    const songSelectorContainer = $("assignedSongSelector");
+    const songSelector = $("assignedSongSelector");
 
     const songContent = $("soloSongContent");
     const songTitle = $("soloSongTitle");
@@ -111,7 +111,10 @@
         $("soloSongYouTubeContainer") ||
         $("soloSongVideoContainer");
 
-    const scrollArea = $("soloSongScrollArea");
+    // The outer viewer body scrolls; #soloSongScrollArea is the song sheet.
+    const scrollArea =
+        $("soloSongBody") ||
+        $("soloSongScrollArea");
 
     // =========================================
     // GENERAL HELPERS
@@ -193,7 +196,13 @@
     }
 
     function getAssignmentStatus(assignment, schedule) {
-        if (assignment.status === "Completed") {
+        const status = String(assignment.status || "").toLowerCase();
+
+        if (status === "cancelled" || status === "canceled") {
+            return "Cancelled";
+        }
+
+        if (status === "completed") {
             return "Completed";
         }
 
@@ -306,36 +315,15 @@
     // =========================================
 
     function loadData() {
-        try {
-            assignments = JSON.parse(
-                localStorage.getItem(ASSIGNMENTS_KEY) || "[]"
-            );
+        const readList = function (key) {
+            const value = window.WorshipHub.readJSON(key, []);
+            return Array.isArray(value) ? value : [];
+        };
 
-            schedules = JSON.parse(
-                localStorage.getItem(SCHEDULES_KEY) || "[]"
-            );
-
-            songs = JSON.parse(
-                localStorage.getItem(SONGS_KEY) || "[]"
-            );
-
-            members = JSON.parse(
-                localStorage.getItem(MEMBERS_KEY) || "[]"
-            );
-
-            if (!Array.isArray(assignments)) assignments = [];
-            if (!Array.isArray(schedules)) schedules = [];
-            if (!Array.isArray(songs)) songs = [];
-            if (!Array.isArray(members)) members = [];
-
-        } catch (error) {
-            console.error("Unable to load assignment data:", error);
-
-            assignments = [];
-            schedules = [];
-            songs = [];
-            members = [];
-        }
+        assignments = readList(ASSIGNMENTS_KEY);
+        schedules = readList(SCHEDULES_KEY);
+        songs = readList(SONGS_KEY);
+        members = readList(MEMBERS_KEY);
     }
 
     // =========================================
@@ -345,13 +333,27 @@
     function isMyAssignment(assignment) {
         if (!currentUser) return false;
 
-        if (currentUser.memberId && assignment.memberId) {
-            return String(assignment.memberId) ===
-                String(currentUser.memberId);
+        const myMemberId = currentUser.memberId
+            ? String(currentUser.memberId)
+            : "";
+
+        const assignmentMemberId = assignment.memberId
+            ? String(assignment.memberId)
+            : "";
+
+        if (
+            myMemberId &&
+            assignmentMemberId &&
+            myMemberId === assignmentMemberId
+        ) {
+            return true;
         }
 
-        return String(assignment.memberEmail || "").toLowerCase() ===
-            String(currentUser.email || "").toLowerCase();
+        const myEmail = String(currentUser.email || "").toLowerCase();
+        const assignmentEmail =
+            String(assignment.memberEmail || "").toLowerCase();
+
+        return Boolean(myEmail) && myEmail === assignmentEmail;
     }
 
     function getMyAssignments() {
@@ -363,70 +365,142 @@
     // =========================================
 
     function getMember(memberId) {
+        if (!memberId) return null;
+
         return members.find(function (member) {
             return String(member.id) === String(memberId);
-        });
-    }
-
-    function getLineupMemberName(memberId) {
-        if (!memberId) return "Not assigned";
-
-        const member = getMember(memberId);
-
-        return member ? member.name : "Member unavailable";
+        }) || null;
     }
 
     function getLineupSearchText(lineup) {
-        if (!lineup) return [];
-
-        const ids = [
-            lineup.worshipLeadId,
-            ...(lineup.backupSingerIds || []),
-            ...Object.values(lineup.musicians || {})
-        ].filter(Boolean);
-
-        return ids.map(function (id) {
-            return getMember(id)?.name || "";
-        });
-    }
-
-    function renderWeeklyLineup(lineup) {
-        lineup = lineup || {};
-
-        const leadName =
-            getLineupMemberName(lineup.worshipLeadId);
+        if (!lineup || typeof lineup !== "object") {
+            return [];
+        }
 
         const backupIds = Array.isArray(lineup.backupSingerIds)
             ? lineup.backupSingerIds
             : [];
 
-        const backupNames = backupIds.length
-            ? backupIds.map(getLineupMemberName)
-            : ["Not assigned"];
+        const musicians = lineup.musicians || {};
 
-        const backupHTML = backupNames.map(function (name) {
-            return `
-                <div class="small py-1">
-                    ${escapeHTML(name)}
-                </div>
-            `;
-        }).join("");
+        const ids = [
+            lineup.worshipLeadId,
+            ...backupIds,
+            ...Object.values(musicians)
+        ].filter(Boolean);
+
+        return ids.map(function (id) {
+            const member = getMember(id);
+            return member ? member.name || "" : "";
+        });
+    }
+
+    function renderWeeklyLineup(lineup) {
+        if (!lineup || typeof lineup !== "object") {
+            return "";
+        }
+
+        const worshipLead = getMember(lineup.worshipLeadId);
+
+        const backupIds = Array.isArray(lineup.backupSingerIds)
+            ? lineup.backupSingerIds
+            : [];
+
+        const backupMembers = backupIds
+            .map(getMember)
+            .filter(function (member) {
+                return member && member.name;
+            });
 
         const musicians = lineup.musicians || {};
 
-        const musicianHTML = INSTRUMENTS.map(function (instrument) {
-            const name = getLineupMemberName(musicians[instrument]);
-            const missing = name === "Not assigned";
+        const assignedMusicians = INSTRUMENTS
+            .map(function (instrument) {
+                const member = getMember(musicians[instrument]);
 
+                if (!member || !member.name) {
+                    return null;
+                }
+
+                return {
+                    instrument: instrument,
+                    name: member.name
+                };
+            })
+            .filter(Boolean);
+
+        const hasLead = Boolean(
+            worshipLead && worshipLead.name
+        );
+
+        const hasSingers = hasLead || backupMembers.length > 0;
+        const hasMusicians = assignedMusicians.length > 0;
+
+        if (!hasSingers && !hasMusicians) {
+            return "";
+        }
+
+        const singerHTML = `
+            ${hasLead ? `
+                <div class="d-flex align-items-center gap-3">
+                    <div
+                        class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0"
+                        style="
+                            width: 38px;
+                            height: 38px;
+                            background: rgba(214, 90, 40, 0.10);
+                        "
+                    >
+                        <i class="bi bi-mic-fill text-primary"></i>
+                    </div>
+
+                    <div class="min-w-0">
+                        <div class="small text-muted fw-semibold">
+                            Worship Lead
+                        </div>
+
+                        <div class="fw-semibold text-break">
+                            ${escapeHTML(worshipLead.name)}
+                        </div>
+                    </div>
+                </div>
+            ` : ""}
+
+            ${backupMembers.length > 0 ? `
+                <div class="${hasLead ? "mt-3" : ""}">
+                    <div class="small text-muted fw-semibold mb-2">
+                        Backup Singers
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-2">
+                        ${backupMembers.map(function (member) {
+                            return `
+                                <span class="badge rounded-pill bg-light text-dark border fw-medium px-3 py-2">
+                                    <i class="bi bi-person-fill me-1 text-muted"></i>
+                                    ${escapeHTML(member.name)}
+                                </span>
+                            `;
+                        }).join("")}
+                    </div>
+                </div>
+            ` : ""}
+        `;
+
+        const musicianHTML = assignedMusicians.map(function (item) {
             return `
-                <div class="d-flex justify-content-between align-items-center gap-2 py-1 border-bottom">
-                    <span class="small fw-semibold">
-                        ${escapeHTML(instrument)}
-                    </span>
+                <div class="col-12 col-sm-6">
+                    <div class="h-100 rounded-3 border bg-white px-3 py-2">
 
-                    <span class="small ${missing ? "text-danger" : "text-body"} text-end">
-                        ${escapeHTML(name)}
-                    </span>
+                        <div class="small text-muted fw-semibold mb-1">
+                            ${escapeHTML(item.instrument)}
+                        </div>
+
+                        <div class="fw-semibold text-break">
+                            <i class="bi bi-person-fill me-1 text-muted"></i>
+                            ${escapeHTML(item.name)}
+                        </div>
+
+                    </div>
                 </div>
             `;
         }).join("");
@@ -434,34 +508,44 @@
         return `
             <div class="border rounded-3 p-3 mb-3 bg-light">
 
-                <div class="fw-bold small mb-2">
-                    <i class="bi bi-people-fill me-1"></i>
-                    Weekly Worship Team Lineup
+                <div class="d-flex align-items-center gap-2 fw-bold mb-3">
+                    <i class="bi bi-people-fill text-primary"></i>
+                    <span>Weekly Worship Team Lineup</span>
                 </div>
 
-                <div class="mb-2">
-                    <div class="small text-muted fw-semibold">
-                        Worship Lead
+                ${hasSingers ? `
+                    <div class="mb-3">
+
+                        <div
+                            class="small text-uppercase text-muted fw-bold mb-2"
+                            style="letter-spacing: .04em;"
+                        >
+                            Worship Leadership
+                        </div>
+
+                        <div class="rounded-3 border bg-white p-3">
+                            ${singerHTML}
+                        </div>
+
                     </div>
+                ` : ""}
 
-                    <div class="small">
-                        ${escapeHTML(leadName)}
+                ${hasMusicians ? `
+                    <div>
+
+                        <div
+                            class="small text-uppercase text-muted fw-bold mb-2"
+                            style="letter-spacing: .04em;"
+                        >
+                            Musicians
+                        </div>
+
+                        <div class="row g-2">
+                            ${musicianHTML}
+                        </div>
+
                     </div>
-                </div>
-
-                <div class="mb-2">
-                    <div class="small text-muted fw-semibold">
-                        Backup Singers
-                    </div>
-
-                    ${backupHTML}
-                </div>
-
-                <div class="small text-muted fw-semibold mb-1">
-                    Musicians
-                </div>
-
-                ${musicianHTML}
+                ` : ""}
 
             </div>
         `;
@@ -519,26 +603,26 @@
 
     function updateStatistics(myAssignments) {
         let upcomingCount = 0;
-        let completedCount = 0;
+
+        const assignedSongIds = new Set();
 
         myAssignments.forEach(function (assignment) {
             const schedule = getSchedule(assignment.scheduleId);
 
-            const status = getAssignmentStatus(
-                assignment,
-                schedule
-            );
-
-            if (status === "Upcoming") {
+            if (
+                getAssignmentStatus(assignment, schedule) === "Upcoming"
+            ) {
                 upcomingCount++;
-            } else {
-                completedCount++;
             }
+
+            (assignment.songIds || []).forEach(function (songId) {
+                assignedSongIds.add(String(songId));
+            });
         });
 
         const totalElement = $("totalAssignments");
         const upcomingElement = $("upcomingAssignments");
-        const completedElement = $("completedAssignments");
+        const totalSongsElement = $("totalAssignedSongs");
 
         if (totalElement) {
             totalElement.textContent = myAssignments.length;
@@ -548,8 +632,8 @@
             upcomingElement.textContent = upcomingCount;
         }
 
-        if (completedElement) {
-            completedElement.textContent = completedCount;
+        if (totalSongsElement) {
+            totalSongsElement.textContent = assignedSongIds.size;
         }
     }
 
@@ -589,6 +673,7 @@
                     schedule ? schedule.activity : "",
                     schedule ? schedule.location : "",
                     assignment.musicalPart,
+                    assignment.notes,
                     ...assignedSongs.map(song => song.title),
                     ...assignedSongs.map(song => song.artist),
                     ...getLineupSearchText(assignment.teamLineup)
@@ -606,22 +691,32 @@
             }
         );
 
+        const assignmentCount = $("assignmentCount");
+
+        if (assignmentCount) {
+            assignmentCount.textContent =
+                filteredAssignments.length +
+                (filteredAssignments.length === 1
+                    ? " assignment"
+                    : " assignments");
+        }
+
         if (filteredAssignments.length === 0) {
             assignmentsContainer.innerHTML = `
-                <div class="row">
-                    <div class="col-12">
-                        <div class="card border-0 shadow-sm text-center py-5">
-                            <div class="card-body">
-                                <i class="bi bi-calendar-x fs-1 text-muted"></i>
+                <div class="col-12">
+                    <div class="card border-0 shadow-sm text-center py-5">
+                        <div class="card-body">
 
-                                <h5 class="fw-bold mt-3">
-                                    No Assignments Found
-                                </h5>
+                            <i class="bi bi-calendar-x fs-1 text-muted"></i>
 
-                                <p class="text-muted mb-0">
-                                    No assignments match your search or selected filter.
-                                </p>
-                            </div>
+                            <h5 class="fw-bold mt-3">
+                                No Assignments Found
+                            </h5>
+
+                            <p class="text-muted mb-0">
+                                No assignments match your search or selected filter.
+                            </p>
+
                         </div>
                     </div>
                 </div>
@@ -639,9 +734,7 @@
             );
         });
 
-        assignmentsContainer.innerHTML = `
-            <div class="row g-3">
-                ${filteredAssignments.map(function (assignment) {
+        assignmentsContainer.innerHTML = filteredAssignments.map(function (assignment) {
                     const schedule = getSchedule(assignment.scheduleId);
 
                     const activity = schedule
@@ -667,7 +760,9 @@
 
                     const badgeClass = status === "Completed"
                         ? "bg-secondary"
-                        : "bg-success";
+                        : status === "Cancelled"
+                            ? "bg-danger"
+                            : "bg-success";
 
                     const assignedSongs = (assignment.songIds || [])
                         .map(getSong)
@@ -761,9 +856,7 @@
                             </div>
                         </div>
                     `;
-                }).join("")}
-            </div>
-        `;
+        }).join("");
     }
 
     // =========================================
@@ -830,7 +923,11 @@
 
         if (lineupContainer) {
             lineupContainer.innerHTML =
-                renderWeeklyLineup(assignment.teamLineup);
+                renderWeeklyLineup(assignment.teamLineup) || `
+                    <p class="text-muted small mb-0">
+                        No lineup information available.
+                    </p>
+                `;
         }
 
         // ASSIGNED SONGS
@@ -869,6 +966,8 @@
 
         renderSongSelector();
 
+        pendingSongId = null;
+
         if (detailsModal) {
             detailsModal.show();
         }
@@ -879,39 +978,29 @@
     // =========================================
 
     function renderSongSelector() {
-        if (!songSelectorContainer) return;
+        if (!songSelector) return;
 
         if (currentAssignedSongs.length === 0) {
-            songSelectorContainer.innerHTML = "";
+            songSelector.innerHTML = `
+                <option value="">No songs available</option>
+            `;
+
+            songSelector.disabled = true;
             return;
         }
 
-        songSelectorContainer.innerHTML = `
-            <label
-                for="assignedSongSelect"
-                class="form-label small fw-semibold">
+        songSelector.disabled = false;
 
-                Open Assigned Song
+        songSelector.innerHTML = `
+            <option value="">Choose a song to open</option>
 
-            </label>
-
-            <select
-                class="form-select"
-                id="assignedSongSelect">
-
-                <option value="">
-                    Choose a song to open
-                </option>
-
-                ${currentAssignedSongs.map(function (song) {
-                    return `
-                        <option value="${escapeHTML(song.id)}">
-                            ${escapeHTML(song.title)}
-                        </option>
-                    `;
-                }).join("")}
-
-            </select>
+            ${currentAssignedSongs.map(function (song) {
+                return `
+                    <option value="${escapeHTML(song.id)}">
+                        ${escapeHTML(song.title)}
+                    </option>
+                `;
+            }).join("")}
         `;
     }
 
@@ -926,7 +1015,7 @@
 
         if (!song || !detailsModal) return;
 
-        pendingSongId = songId;
+        pendingSongId = String(songId);
 
         detailsModal.hide();
     }
@@ -994,6 +1083,7 @@
 
         if (transposeControls) {
             transposeControls.hidden = isLyricsOnly;
+            transposeControls.classList.toggle("d-none", isLyricsOnly);
         }
 
         if (transposeSelector) {
@@ -1330,16 +1420,12 @@
         }
 
         // Select assigned song using dropdown.
-        if (songSelectorContainer) {
-            songSelectorContainer.addEventListener(
-                "change",
-                function (event) {
-                    if (event.target.id !== "assignedSongSelect") return;
-                    if (!event.target.value) return;
+        if (songSelector) {
+            songSelector.addEventListener("change", function () {
+                if (!songSelector.value) return;
 
-                    openSongViewer(event.target.value);
-                }
-            );
+                openSongViewer(songSelector.value);
+            });
         }
 
         // Assignment details closes first,
@@ -1496,15 +1582,17 @@
 
             // USER INFORMATION
             const userName = $("userName");
-            const userRole = $("userRole");
 
             if (userName) {
                 userName.textContent =
                     currentUser.name || "Musician";
             }
 
-            if (userRole) {
-                userRole.textContent = "Musician";
+            const userEmail = $("userEmail");
+
+            if (userEmail) {
+                userEmail.textContent =
+                    currentUser.email || "Musician";
             }
 
             // BOOTSTRAP MODALS
