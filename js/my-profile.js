@@ -34,10 +34,12 @@ document.addEventListener("DOMContentLoaded", async function () {
         alertBox.className = "alert d-none";
     }
 
+    const ROLE_LABELS = window.WorshipHub.ROLE_LABELS;
+
     function updateProfileDisplay(user) {
         displayName.textContent = user.name || "WorshipHub User";
-        displayEmail.textContent = user.email;
-        displayRole.textContent = user.role;
+        displayEmail.textContent = user.email || "";
+        displayRole.textContent = ROLE_LABELS[user.role] || user.role || "Member";
 
         profileInitial.textContent = (user.name || "W")
             .trim()
