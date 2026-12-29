@@ -1,6 +1,6 @@
 /* =========================================
    WORSHIPHUB - MOBILE SIDEBAR
-   Hamburger Navigation
+   Hamburger Navigation (drawer)
    ========================================= */
 
 document.addEventListener("DOMContentLoaded", function () {
@@ -15,6 +15,10 @@ document.addEventListener("DOMContentLoaded", function () {
         return;
     }
 
+    function isOpen() {
+        return sidebar.classList.contains("show");
+    }
+
     function openSidebar() {
         sidebar.classList.add("show");
         backdrop.classList.add("show");
@@ -22,22 +26,43 @@ document.addEventListener("DOMContentLoaded", function () {
 
         toggleButton.setAttribute("aria-expanded", "true");
         toggleButton.setAttribute("aria-label", "Close navigation menu");
-        toggleButton.innerHTML = '<i class="bi bi-x-lg"></i>';
+        toggleButton.innerHTML = '<i class="bi bi-x-lg" aria-hidden="true"></i>';
+
+        // Move focus into the drawer once it becomes visible.
+        const firstItem = sidebar.querySelector(
+            "a.sidebar-link, button.sidebar-link"
+        );
+
+        if (firstItem) {
+            window.requestAnimationFrame(function () {
+                firstItem.focus();
+            });
+        }
     }
 
-    function closeSidebar() {
+    function closeSidebar(restoreFocus = false) {
+        if (!isOpen()) {
+            return;
+        }
+
+        const focusWasInside = sidebar.contains(document.activeElement);
+
         sidebar.classList.remove("show");
         backdrop.classList.remove("show");
         document.body.classList.remove("sidebar-open");
 
         toggleButton.setAttribute("aria-expanded", "false");
         toggleButton.setAttribute("aria-label", "Open navigation menu");
-        toggleButton.innerHTML = '<i class="bi bi-list"></i>';
+        toggleButton.innerHTML = '<i class="bi bi-list" aria-hidden="true"></i>';
+
+        if (restoreFocus || focusWasInside) {
+            toggleButton.focus();
+        }
     }
 
     function toggleSidebar() {
-        if (sidebar.classList.contains("show")) {
-            closeSidebar();
+        if (isOpen()) {
+            closeSidebar(true);
         } else {
             openSidebar();
         }
@@ -47,17 +72,22 @@ document.addEventListener("DOMContentLoaded", function () {
     toggleButton.addEventListener("click", toggleSidebar);
 
     // Close when backdrop is clicked
-    backdrop.addEventListener("click", closeSidebar);
-
-    // Close when a navigation link is selected
-    sidebar.querySelectorAll("a.sidebar-link").forEach(function (link) {
-        link.addEventListener("click", closeSidebar);
+    backdrop.addEventListener("click", function () {
+        closeSidebar(true);
     });
 
-    // Close when Escape is pressed
-    document.addEventListener("keydown", function (event) {
-        if (event.key === "Escape") {
+    // Event delegation: sidebar links are rendered by shared.js
+    // after this listener is attached.
+    sidebar.addEventListener("click", function (event) {
+        if (event.target.closest("a.sidebar-link")) {
             closeSidebar();
+        }
+    });
+
+    // Close when Escape is pressed while the drawer is open
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && isOpen()) {
+            closeSidebar(true);
         }
     });
 

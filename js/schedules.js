@@ -1,6 +1,9 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
+    const escapeHTML = window.WorshipHub.escapeHTML;
+    const showToast = window.WorshipHub.showToast;
+
     // =====================================
     // WORSHIPHUB SCHEDULE MANAGEMENT
     // =====================================
@@ -220,24 +223,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // ESCAPE HTML
     // =====================================
 
-    function escapeHTML(value) {
-
-        return String(value ?? "").replace(/[&<>"']/g, function (character) {
-
-            const entities = {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            };
-
-            return entities[character];
-
-        });
-
-    }
-
     // =====================================
     // FORMAT DATE
     // =====================================
@@ -452,7 +437,7 @@ document.addEventListener("DOMContentLoaded", function () {
             !scheduleData.status
         ) {
 
-            alert("Please complete all required fields.");
+            showToast("Please complete all required fields.", "warning");
             return;
 
         }

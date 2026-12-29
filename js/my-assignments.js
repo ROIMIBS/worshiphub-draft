@@ -14,6 +14,8 @@
 (function () {
     "use strict";
 
+    const escapeHTML = window.WorshipHub.escapeHTML;
+
     // =========================================
     // STORAGE KEYS
     // =========================================
@@ -114,20 +116,6 @@
     // =========================================
     // GENERAL HELPERS
     // =========================================
-
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, function (character) {
-            const entities = {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            };
-
-            return entities[character];
-        });
-    }
 
     function getLocalDate(dateString) {
         if (!dateString) return null;
@@ -1465,27 +1453,7 @@
             );
         }
 
-        // Logout.
-        const logoutBtn = $("logoutBtn");
-
-        if (logoutBtn) {
-            logoutBtn.addEventListener(
-                "click",
-                function (event) {
-                    event.preventDefault();
-
-                    if (
-                        typeof window.WorshipHubAuth?.logout === "function"
-                    ) {
-                        window.WorshipHubAuth.logout();
-                    } else {
-                        localStorage.removeItem("worshiphub_session");
-
-                        window.location.href = "index.html";
-                    }
-                }
-            );
-        }
+        // Logout is handled once for every dashboard page by dashboard.js.
     }
 
     // =========================================

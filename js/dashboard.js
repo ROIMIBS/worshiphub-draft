@@ -8,7 +8,13 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     "use strict";
 
-    console.log("WorshipHub dashboard loaded.");
+    const {
+        ROLE_HOME_PAGES,
+        ROLE_LABELS,
+        escapeHTML,
+        renderSidebar,
+        showToast
+    } = window.WorshipHub;
 
     // =========================================
     // ELEMENTS
@@ -39,39 +45,27 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     const emptyAssignments = document.getElementById("emptyAssignments");
 
-    const sidebarMenuLabel = document.getElementById("sidebarMenuLabel");
-    const dashboardNavLink = document.getElementById("dashboardNavLink");
-
     const currentPage = window.location.pathname.toLowerCase();
 
     // =========================================
     // ROLE CONFIGURATION
     // =========================================
 
-    const ROLE_HOME_PAGES = {
-        admin: "admin-dashboard.html",
-        musician: "musician-dashboard.html",
-        singer: "singer-dashboard.html"
-    };
+    // Pages that are restricted to a single role.
+    // Everything else is available to any signed-in role.
+    const ROLE_RESTRICTED_PAGES = [
+        { page: "admin-dashboard.html", role: "admin" },
+        { page: "musician-dashboard.html", role: "musician" },
+        { page: "my-assignments.html", role: "musician" },
+        { page: "singer-dashboard.html", role: "singer" },
+        { page: "singer-assignments.html", role: "singer" }
+    ];
 
-    let requiredRole = null;
+    const restrictedPage = ROLE_RESTRICTED_PAGES.find(function (entry) {
+        return currentPage.endsWith(entry.page);
+    });
 
-    if (currentPage.endsWith("admin-dashboard.html")) {
-
-        requiredRole = "admin";
-
-    } else if (currentPage.endsWith("musician-dashboard.html")) {
-
-        requiredRole = "musician";
-
-    } else if (
-        currentPage.endsWith("singer-dashboard.html") ||
-        currentPage.endsWith("singer-assignments.html")
-    ) {
-
-        requiredRole = "singer";
-
-    }
+    const requiredRole = restrictedPage ? restrictedPage.role : null;
 
     // =========================================
     // VERIFY USER SESSION
@@ -120,11 +114,7 @@ document.addEventListener("DOMContentLoaded", async function () {
     // USER INFORMATION
     // =========================================
 
-    const roleLabels = {
-        admin: "Admin",
-        musician: "Musician",
-        singer: "Singer"
-    };
+    const roleLabels = ROLE_LABELS;
 
     if (userEmail) {
         userEmail.textContent = user.email || "";
@@ -142,91 +132,23 @@ document.addEventListener("DOMContentLoaded", async function () {
     // ROLE-BASED SIDEBAR NAVIGATION
     // =========================================
 
-    const adminLinks = document.querySelectorAll(".admin-only");
-    const musicianLinks = document.querySelectorAll(".musician-only");
-    const singerLinks = document.querySelectorAll(".singer-only");
+    const adminOnly = document.querySelectorAll(".admin-only");
+    const musicianOnly = document.querySelectorAll(".musician-only");
+    const singerOnly = document.querySelectorAll(".singer-only");
 
-    adminLinks.forEach(function (link) {
-        link.classList.add("d-none");
-    });
-
-    musicianLinks.forEach(function (link) {
-        link.classList.add("d-none");
-    });
-
-    singerLinks.forEach(function (link) {
-        link.classList.add("d-none");
-    });
-
-    if (user.role === "admin") {
-
-        adminLinks.forEach(function (link) {
-            link.classList.remove("d-none");
+    function setVisible(elements, isVisible) {
+        elements.forEach(function (element) {
+            element.classList.toggle("d-none", !isVisible);
         });
-
-        if (sidebarMenuLabel) {
-            sidebarMenuLabel.textContent = "ADMIN MENU";
-        }
-
-    } else if (user.role === "musician") {
-
-        musicianLinks.forEach(function (link) {
-            link.classList.remove("d-none");
-        });
-
-        if (sidebarMenuLabel) {
-            sidebarMenuLabel.textContent = "MUSICIAN MENU";
-        }
-
-    } else if (user.role === "singer") {
-
-        singerLinks.forEach(function (link) {
-            link.classList.remove("d-none");
-        });
-
-        if (sidebarMenuLabel) {
-            sidebarMenuLabel.textContent = "SINGER MENU";
-        }
-
     }
 
-    if (dashboardNavLink) {
-        dashboardNavLink.href = ROLE_HOME_PAGES[user.role];
-    }
+    setVisible(adminOnly, user.role === "admin");
+    setVisible(musicianOnly, user.role === "musician");
+    setVisible(singerOnly, user.role === "singer");
 
-    // =========================================
-    // ACTIVE SIDEBAR LINK
-    // =========================================
-
-    const sidebarLinks = document.querySelectorAll(
-        ".sidebar-nav .sidebar-link"
-    );
-
-    sidebarLinks.forEach(function (link) {
-
-        link.classList.remove("active");
-
-        const linkPage = new URL(
-            link.href,
-            window.location.href
-        ).pathname.toLowerCase();
-
-        const linkLabel = link.querySelector("span")
-            ?.textContent.trim().toLowerCase();
-
-        if (
-            user.role === "singer" &&
-            currentPage.endsWith("singer-assignments.html") &&
-            linkLabel === "dashboard"
-        ) {
-            return;
-        }
-
-        if (linkPage === currentPage) {
-            link.classList.add("active");
-        }
-
-    });
+    // Renders the same role menu on every dashboard page and
+    // marks the current page with aria-current for accessibility.
+    renderSidebar(user);
 
     // =========================================
     // READ LOCAL STORAGE SAFELY
@@ -249,28 +171,6 @@ document.addEventListener("DOMContentLoaded", async function () {
             return [];
 
         }
-
-    }
-
-    // =========================================
-    // ESCAPE HTML
-    // =========================================
-
-    function escapeHTML(value) {
-
-        return String(value ?? "").replace(/[&<>"']/g, function (character) {
-
-            const characters = {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            };
-
-            return characters[character];
-
-        });
 
     }
 
@@ -857,7 +757,7 @@ document.addEventListener("DOMContentLoaded", async function () {
 
                 logoutBtn.innerHTML = originalLogoutHTML;
 
-                alert("Logout failed: " + error.message);
+                showToast("Logout failed: " + error.message, "error");
 
             }
 

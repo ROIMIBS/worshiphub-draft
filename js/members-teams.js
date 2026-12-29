@@ -2,6 +2,9 @@
 document.addEventListener("DOMContentLoaded", function () {
     "use strict";
 
+    const escapeHTML = window.WorshipHub.escapeHTML;
+    const showToast = window.WorshipHub.showToast;
+
     console.log("WorshipHub Members & Teams loaded.");
 
     const STORAGE_KEY = "worshiphub_members";
@@ -249,7 +252,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         } catch (error) {
             console.error("Unable to save members:", error);
-            alert("Unable to save members. Please check your browser storage.");
+            showToast("Unable to save members. Please check your browser storage.", "error");
             return false;
         }
     }
@@ -257,20 +260,6 @@ document.addEventListener("DOMContentLoaded", function () {
     // =========================================
     // ESCAPE HTML
     // =========================================
-
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, function (character) {
-            const replacements = {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            };
-
-            return replacements[character];
-        });
-    }
 
     // =========================================
     // UPDATE STATISTICS
@@ -461,23 +450,23 @@ document.addEventListener("DOMContentLoaded", function () {
         const status = memberStatusInput.value;
 
         if (!name || !team || !status) {
-            alert("Please complete all required fields.");
+            showToast("Please complete all required fields.", "warning");
             return;
         }
 
         if (team !== "Musician" && team !== "Singer") {
-            alert("Please select either Musician or Singer.");
+            showToast("Please select either Musician or Singer.", "warning");
             return;
         }
 
         if (!isValidEmail(email)) {
-            alert("Please enter a valid email address.");
+            showToast("Please enter a valid email address.", "warning");
             memberEmailInput.focus();
             return;
         }
 
         if (isEmailAlreadyUsed(email, memberId)) {
-            alert("This email address is already linked to another member.");
+            showToast("This email address is already linked to another member.", "warning");
             memberEmailInput.focus();
             return;
         }
@@ -488,7 +477,7 @@ document.addEventListener("DOMContentLoaded", function () {
             );
 
             if (memberIndex === -1) {
-                alert("Member not found.");
+                showToast("Member not found.", "error");
                 return;
             }
 
@@ -519,11 +508,11 @@ document.addEventListener("DOMContentLoaded", function () {
         renderMembers();
         memberModal.hide();
 
-        alert(
+        showToast(
             memberId
                 ? "Member updated successfully!"
                 : "Member added successfully!"
-        );
+        , "success");
     });
 
     // =========================================
@@ -545,7 +534,7 @@ document.addEventListener("DOMContentLoaded", function () {
         );
 
         if (!member) {
-            alert("Member not found.");
+            showToast("Member not found.", "error");
             return;
         }
 
@@ -635,7 +624,7 @@ document.addEventListener("DOMContentLoaded", function () {
         memberToDelete = null;
         deleteMemberModal.hide();
 
-        alert("Member deleted successfully!");
+        showToast("Member deleted successfully!", "success");
     });
 
     // =========================================

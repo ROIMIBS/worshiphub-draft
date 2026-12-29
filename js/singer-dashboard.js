@@ -8,6 +8,8 @@ document.addEventListener("DOMContentLoaded", async function () {
 
     "use strict";
 
+    const escapeHTML = window.WorshipHub.escapeHTML;
+
     const STORAGE_KEYS = {
         assignments: "worshiphub_assignments",
         schedules: "worshiphub_schedules",
@@ -118,18 +120,6 @@ document.addEventListener("DOMContentLoaded", async function () {
     // =========================================
     // HELPERS
     // =========================================
-
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, function (character) {
-            return {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            }[character];
-        });
-    }
 
     function getMyAssignments() {
         const myEmail = String(identity.email || "").toLowerCase();

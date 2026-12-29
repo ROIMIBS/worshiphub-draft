@@ -1,6 +1,9 @@
 
 document.addEventListener("DOMContentLoaded", function () {
 
+    const escapeHTML = window.WorshipHub.escapeHTML;
+    const showToast = window.WorshipHub.showToast;
+
     // =========================================
     // WORSHIPHUB - SETLIST MANAGEMENT
     // =========================================
@@ -9,7 +12,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const SCHEDULES_KEY = "worshiphub_schedules";
     const SONGS_KEY = "worshiphub_songs";
 
-    let setlists = JSON.parse(localStorage.getItem(SETLISTS_KEY)) || [];
+    let setlists = [];
     let schedules = [];
     let songs = [];
     let selectedDeleteId = null;
@@ -36,38 +39,31 @@ document.addEventListener("DOMContentLoaded", function () {
     // =========================================
 
     function refreshData() {
+        schedules = window.WorshipHub.readJSON(SCHEDULES_KEY, []);
+        songs = window.WorshipHub.readJSON(SONGS_KEY, []);
+        setlists = window.WorshipHub.readJSON(SETLISTS_KEY, []);
 
-        try {
-            schedules = JSON.parse(localStorage.getItem(SCHEDULES_KEY)) || [];
-            songs = JSON.parse(localStorage.getItem(SONGS_KEY)) || [];
-            setlists = JSON.parse(localStorage.getItem(SETLISTS_KEY)) || [];
-
-            if (!Array.isArray(schedules)) schedules = [];
-            if (!Array.isArray(songs)) songs = [];
-            if (!Array.isArray(setlists)) setlists = [];
-
-        } catch (error) {
-            console.error("Error loading WorshipHub data:", error);
-        }
+        if (!Array.isArray(schedules)) schedules = [];
+        if (!Array.isArray(songs)) songs = [];
+        if (!Array.isArray(setlists)) setlists = [];
     }
 
     function saveSetlists() {
-        localStorage.setItem(SETLISTS_KEY, JSON.stringify(setlists));
+        const saved = window.WorshipHub.writeJSON(SETLISTS_KEY, setlists);
+
+        if (!saved) {
+            showToast(
+                "Unable to save setlists. Please check your browser storage.",
+                "error"
+            );
+        }
+
+        return saved;
     }
 
     // =========================================
     // HELPER FUNCTIONS
     // =========================================
-
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, character => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        })[character]);
-    }
 
     function generateId() {
         return "setlist-" + Date.now();
@@ -425,17 +421,17 @@ document.addEventListener("DOMContentLoaded", function () {
         const songIds = getSelectedSongIds();
 
         if (!name || !scheduleId || !date) {
-            alert("Please complete the setlist name, service, and date.");
+            showToast("Please complete the setlist name, service, and date.", "warning");
             return;
         }
 
         if (!getSchedule(scheduleId)) {
-            alert("The selected schedule is no longer available. Please select another schedule.");
+            showToast("The selected schedule is no longer available. Please select another schedule.", "error");
             return;
         }
 
         if (songIds.length === 0) {
-            alert("Please select at least one song.");
+            showToast("Please select at least one song.", "warning");
             return;
         }
 
@@ -470,18 +466,12 @@ document.addEventListener("DOMContentLoaded", function () {
         saveSetlists();
 
 // Keep existing assignments connected to the updated setlist.
-let assignments = [];
+let assignments = window.WorshipHub.readJSON(
+    "worshiphub_assignments",
+    []
+);
 
-try {
-    assignments = JSON.parse(
-        localStorage.getItem("worshiphub_assignments") || "[]"
-    );
-
-    if (!Array.isArray(assignments)) {
-        assignments = [];
-    }
-} catch (error) {
-    console.error("Unable to load assignments for setlist sync:", error);
+if (!Array.isArray(assignments)) {
     assignments = [];
 }
 
@@ -497,10 +487,7 @@ assignments = assignments.map(assignment => {
     return assignment;
 });
 
-localStorage.setItem(
-    "worshiphub_assignments",
-    JSON.stringify(assignments)
-);
+window.WorshipHub.writeJSON("worshiphub_assignments", assignments);
 
 renderSetlists();
 setlistModal.hide();

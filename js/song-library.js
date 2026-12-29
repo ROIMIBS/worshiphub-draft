@@ -15,6 +15,9 @@
 (function () {
     "use strict";
 
+    const escapeHTML = window.WorshipHub.escapeHTML;
+    const showToast = window.WorshipHub.showToast;
+
     // =========================================
     // STORAGE
     // =========================================
@@ -155,16 +158,6 @@
     function setText(id, value) {
         const element = getElement(id);
         if (element) element.textContent = value;
-    }
-
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, character => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        })[character]);
     }
 
     function generateSongId() {
@@ -1281,7 +1274,7 @@
 
     function requireAdmin() {
         if (!isAdmin) {
-            alert("You do not have permission to perform this action.");
+            showToast("You do not have permission to perform this action.", "warning");
             return false;
         }
 
@@ -1504,7 +1497,7 @@
         const song = findSong(id);
 
         if (!song) {
-            alert("Song not found.");
+            showToast("Song not found.", "error");
             return;
         }
 
@@ -1555,9 +1548,9 @@
             : "";
 
         if (youtubeUrl && !getYouTubeVideoId(youtubeUrl)) {
-            alert(
+            showToast(
                 "The YouTube URL is invalid. Please correct it or remove the URL before saving."
-            );
+            , "error");
             return;
         }
 
@@ -1586,12 +1579,12 @@
             !songData.key ||
             !songData.tempo
         ) {
-            alert("Please complete all required song information.");
+            showToast("Please complete all required song information.", "warning");
             return;
         }
 
         if (!songContent || !songContent.value.trim()) {
-            alert("Please enter the song content.");
+            showToast("Please enter the song content.", "warning");
 
             if (songContent) songContent.focus();
 
@@ -1604,7 +1597,7 @@
             );
 
             if (index === -1) {
-                alert("The song could not be found.");
+                showToast("The song could not be found.", "error");
                 return;
             }
 
@@ -1622,11 +1615,11 @@
 
         songModal.hide();
 
-        alert(
+        showToast(
             currentId
                 ? "Song updated successfully."
                 : "Song added successfully."
-        );
+        , "success");
     }
 
     // =========================================
@@ -1639,7 +1632,7 @@
         const song = findSong(id);
 
         if (!song) {
-            alert("Song not found.");
+            showToast("Song not found.", "error");
             return;
         }
 
@@ -1737,7 +1730,7 @@
         const song = findSong(id);
 
         if (!song) {
-            alert("Song not found.");
+            showToast("Song not found.", "error");
             return;
         }
 
@@ -1764,7 +1757,7 @@
         deleteSongModal.hide();
         renderSongs();
 
-        alert("Song deleted successfully.");
+        showToast("Song deleted successfully.", "success");
     }
 
     // =========================================
@@ -1867,9 +1860,9 @@
                 .toLowerCase();
 
             if (!["admin", "musician", "singer"].includes(userRole)) {
-                alert(
+                showToast(
                     "You are not authorized to access the Song Library."
-                );
+                , "error");
 
                 window.location.replace("index.html");
                 return;
@@ -1905,9 +1898,9 @@
                 error
             );
 
-            alert(
+            showToast(
                 "Unable to load the Song Library. Please log in again."
-            );
+            , "error");
 
             window.location.replace("index.html");
         }

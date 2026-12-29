@@ -2,6 +2,8 @@
 (function () {
     "use strict";
 
+    const escapeHTML = window.WorshipHub.escapeHTML;
+
     // =========================================
     // WORSHIPHUB - WEEKLY TEAM ASSIGNMENTS
     // Schedule-based lineup management
@@ -64,16 +66,6 @@
     // HELPERS
     // =========================================
 
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, character => ({
-            "&": "&amp;",
-            "<": "&lt;",
-            ">": "&gt;",
-            '"': "&quot;",
-            "'": "&#039;"
-        })[character]);
-    }
-
     function readStorage(key) {
         try {
             const data = JSON.parse(localStorage.getItem(key) || "[]");
@@ -101,7 +93,7 @@
             return true;
         } catch (error) {
             console.error("Unable to save assignments:", error);
-            alert("Unable to save assignments. Please check browser storage.");
+            window.WorshipHub.showToast("Unable to save assignments. Please check browser storage.", "error");
             return false;
         }
     }
@@ -889,7 +881,7 @@
         const participants = getLineupParticipants(lineup);
 
         if (!participants.length) {
-            alert("Please assign at least one member to the weekly lineup.");
+            window.WorshipHub.showToast("Please assign at least one member to the weekly lineup.", "warning");
             return false;
         }
 
@@ -897,7 +889,7 @@
             lineup.worshipLeadId &&
             !getMember(lineup.worshipLeadId)
         ) {
-            alert("The selected Worship Lead is unavailable.");
+            window.WorshipHub.showToast("The selected Worship Lead is unavailable.", "warning");
             return false;
         }
 
@@ -905,7 +897,7 @@
             const member = getMember(memberId);
 
             if (!member || member.team !== "Singer") {
-                alert("Please select valid Singer members for Backup Singers.");
+                window.WorshipHub.showToast("Please select valid Singer members for Backup Singers.", "warning");
                 return false;
             }
         }
@@ -918,7 +910,7 @@
             const member = getMember(memberId);
 
             if (!member || member.team !== "Musician") {
-                alert(`Please select a valid Musician for ${instrument}.`);
+                window.WorshipHub.showToast(`Please select a valid Musician for ${instrument}.`, "warning");
                 return false;
             }
         }
@@ -944,7 +936,7 @@
         const notes = $("assignmentNotes").value.trim();
 
         if (!schedule) {
-            alert("Please select a valid schedule.");
+            window.WorshipHub.showToast("Please select a valid schedule.", "warning");
             return;
         }
 
@@ -952,7 +944,7 @@
             !setlist ||
             String(setlist.scheduleId) !== String(schedule.id)
         ) {
-            alert("Please select a valid setlist for the selected schedule.");
+            window.WorshipHub.showToast("Please select a valid setlist for the selected schedule.", "warning");
             return;
         }
 
@@ -960,7 +952,7 @@
             .filter(songId => getSong(songId));
 
         if (!selectedSongs.length) {
-            alert("The selected setlist has no available songs.");
+            window.WorshipHub.showToast("The selected setlist has no available songs.", "warning");
             return;
         }
 
@@ -1322,11 +1314,16 @@
                 return;
             }
 
+            const userName = $("userName");
             const userEmail = $("userEmail");
 
+            if (userName) {
+                userName.textContent =
+                    currentUser.name || currentUser.email || "Admin";
+            }
+
             if (userEmail) {
-                userEmail.textContent =
-                    currentUser.email || currentUser.name || "Admin";
+                userEmail.textContent = currentUser.email || "";
             }
 
             assignmentModal = bootstrap.Modal.getOrCreateInstance(

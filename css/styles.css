@@ -3506,3 +3506,130 @@ body::-webkit-scrollbar,
     }
 }
 
+/* ===== 16. SHARED UI HELPERS ===== */
+
+/* Skip link: hidden until focused with the keyboard */
+.skip-link {
+    position: fixed;
+    top: 12px;
+    left: 12px;
+    z-index: 1100;
+    padding: 10px 16px;
+    border-radius: var(--wh-radius-sm);
+    background: var(--wh-teal);
+    color: #ffffff;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: var(--wh-shadow);
+    transform: translateY(-200%);
+    transition: transform 0.15s ease;
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+    color: #ffffff;
+    text-decoration: none;
+    transform: translateY(0);
+}
+
+/* Visible keyboard focus for form fields */
+.form-control:focus-visible,
+.form-select:focus-visible,
+textarea:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid var(--wh-teal);
+    outline-offset: 1px;
+}
+
+/* Auth forms: reveal the Bootstrap invalid-feedback of input groups */
+.auth-page .mb-3:has(.form-control.is-invalid) .invalid-feedback {
+    display: block;
+}
+
+/* Non-blocking toast notifications (js/shared.js) */
+.wh-toast-stack {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1090;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: min(360px, calc(100vw - 32px));
+    pointer-events: none;
+}
+
+.wh-toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--wh-border);
+    border-left: 4px solid var(--wh-teal);
+    border-radius: var(--wh-radius-sm);
+    background: #ffffff;
+    color: var(--wh-text);
+    box-shadow: var(--wh-shadow);
+    font-size: 0.9rem;
+    line-height: 1.4;
+    pointer-events: auto;
+    animation: wh-toast-in 0.2s ease-out;
+}
+
+.wh-toast i {
+    margin-top: 2px;
+    color: var(--wh-teal);
+}
+
+.wh-toast-success {
+    border-left-color: var(--wh-green);
+}
+
+.wh-toast-success i {
+    color: var(--wh-green);
+}
+
+.wh-toast-error {
+    border-left-color: #b02a37;
+}
+
+.wh-toast-error i {
+    color: #b02a37;
+}
+
+.wh-toast-warning {
+    border-left-color: var(--wh-orange);
+}
+
+.wh-toast-warning i {
+    color: var(--wh-orange);
+}
+
+.wh-toast-hide {
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.25s ease, transform 0.25s ease;
+}
+
+@keyframes wh-toast-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wh-toast,
+    .wh-toast-hide,
+    .skip-link {
+        animation: none;
+        transition: none;
+    }
+}
+

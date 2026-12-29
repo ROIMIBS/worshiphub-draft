@@ -8,6 +8,12 @@
 (function () {
     "use strict";
 
+    const {
+        escapeHTML,
+        renderSidebar,
+        showToast
+    } = window.WorshipHub;
+
     document.addEventListener("DOMContentLoaded", initializeNotifications);
 
     // =========================================
@@ -26,8 +32,8 @@
     // INITIALIZATION
     // =========================================
 
-    function initializeNotifications() {
-        currentUser = getCurrentUser();
+    async function initializeNotifications() {
+        currentUser = await getCurrentUser();
 
         if (!currentUser || !currentUser.role) {
             console.error("WorshipHub: User identity could not be loaded.");
@@ -61,7 +67,7 @@
     // USER IDENTITY
     // =========================================
 
-    function getCurrentUser() {
+    async function getCurrentUser() {
         let identity = {};
 
         try {
@@ -69,7 +75,7 @@
                 window.WorshipHubAuth &&
                 typeof WorshipHubAuth.getIdentity === "function"
             ) {
-                identity = WorshipHubAuth.getIdentity() || {};
+                identity = (await WorshipHubAuth.getIdentity()) || {};
             }
         } catch (error) {
             console.error("Unable to retrieve WorshipHub identity:", error);
@@ -118,24 +124,21 @@
     // =========================================
 
     function readStorage(key, fallback = []) {
-        try {
-            const value = JSON.parse(localStorage.getItem(key));
-            return value === null ? fallback : value;
-        } catch (error) {
-            console.error("Storage read error:", key, error);
-            return fallback;
-        }
+        const value = window.WorshipHub.readJSON(key, fallback);
+        return value === null || value === undefined ? fallback : value;
     }
 
     function saveStorage(key, value) {
-        try {
-            localStorage.setItem(key, JSON.stringify(value));
-            return true;
-        } catch (error) {
-            console.error("Storage save error:", key, error);
-            alert("Unable to save data. Please check your browser storage.");
-            return false;
+        const saved = window.WorshipHub.writeJSON(key, value);
+
+        if (!saved) {
+            showToast(
+                "Unable to save data. Please check your browser storage.",
+                "error"
+            );
         }
+
+        return saved;
     }
 
     function getMembers() {
@@ -167,73 +170,9 @@
     // =========================================
 
     function configureSidebar() {
-        const sidebarNav = document.getElementById("sidebarNav");
-        const sidebarMenuLabel =
-            document.getElementById("sidebarMenuLabel");
-
-        if (!sidebarNav || !sidebarMenuLabel) return;
-
-        const menus = {
-            admin: {
-                label: "ADMIN MENU",
-                links: [
-                    ["admin-dashboard.html", "bi-grid", "Dashboard"],
-                    ["schedules.html", "bi-calendar-event", "Schedules"],
-                    ["song-library.html", "bi-music-note-list", "Song Library"],
-                    ["notifications.html", "bi-megaphone", "Manage Announcements"],
-                    ["members-teams.html", "bi-people", "Members & Teams"],
-                    ["setlists.html", "bi-list-check", "Setlists"],
-                    ["manage-assignments.html", "bi-person-check", "Assignments"]
-                ]
-            },
-
-            musician: {
-                label: "MUSICIAN MENU",
-                links: [
-                    ["musician-dashboard.html", "bi-grid", "Dashboard"],
-                    ["my-assignments.html", "bi-person-check", "My Assignments"],
-                    ["song-library.html", "bi-music-note-list", "Song Library"],
-                    ["notifications.html", "bi-bell", "Notifications"]
-                ]
-            },
-
-            singer: {
-                label: "SINGER MENU",
-                links: [
-                    ["singer-dashboard.html", "bi-grid", "Dashboard"],
-                    ["singer-assignments.html", "bi-person-check", "My Assignments"],
-                    ["song-library.html", "bi-music-note-list", "Song Library"],
-                    ["notifications.html", "bi-bell", "Notifications"]
-                ]
-            }
-        };
-
-        const menu = menus[currentUser.role];
-
-        if (!menu) return;
-
-        sidebarMenuLabel.textContent = menu.label;
-
-        const currentPage = window.location.pathname
-            .split("/")
-            .pop()
-            .toLowerCase();
-
-        sidebarNav.innerHTML = menu.links.map(link => {
-            const href = link[0];
-            const icon = link[1];
-            const label = link[2];
-
-            const isActive = href.toLowerCase() === currentPage;
-
-            return `
-                <a href="${href}"
-                   class="sidebar-link ${isActive ? "active" : ""}">
-                    <i class="bi ${icon}"></i>
-                    <span>${label}</span>
-                </a>
-            `;
-        }).join("");
+        // Shared sidebar renderer from js/shared.js so every page
+        // shows the exact same role menu.
+        renderSidebar(currentUser);
     }
 
     // =========================================
@@ -505,7 +444,7 @@
         const recipientType = recipientSelect.value;
 
         if (!title || !message) {
-            alert("Please complete the announcement title and message.");
+            showToast("Please complete the announcement title and message.", "warning");
             return;
         }
 
@@ -532,7 +471,7 @@
                 : "";
 
             if (!selectedValue) {
-                alert("Please select an individual member.");
+                showToast("Please select an individual member.", "warning");
                 return;
             }
 
@@ -554,7 +493,7 @@
         }
 
         if (recipients.length === 0) {
-            alert("No active recipients were found for this announcement.");
+            showToast("No active recipients were found for this announcement.", "warning");
             return;
         }
 
@@ -590,10 +529,11 @@
             individualSelect.required = false;
         }
 
-        alert(
+        showToast(
             "Announcement sent successfully to " +
             recipients.length +
-            " active member(s)."
+            " active member(s).",
+            "success"
         );
 
         renderNotifications();
@@ -1025,34 +965,10 @@
     }
 
     function formatDate(value) {
-        if (!value) return "Date unavailable";
-
-        const date = new Date(value);
-
-        if (Number.isNaN(date.getTime())) {
-            return "Date unavailable";
-        }
-
-        return date.toLocaleString("en-PH", {
-            year: "numeric",
-            month: "short",
-            day: "numeric",
-            hour: "numeric",
-            minute: "2-digit"
-        });
-    }
-
-    function escapeHTML(value) {
-        return String(value ?? "").replace(/[&<>"']/g, character => {
-            const entities = {
-                "&": "&amp;",
-                "<": "&lt;",
-                ">": "&gt;",
-                '"': "&quot;",
-                "'": "&#039;"
-            };
-
-            return entities[character];
+        return window.WorshipHub.formatDate(value, {
+            includeTime: true,
+            locale: "en-PH",
+            fallback: "Date unavailable"
         });
     }
 
