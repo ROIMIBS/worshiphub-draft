@@ -58,9 +58,6 @@
     const statusFilter =
         document.getElementById("assignmentStatusFilter");
 
-    const songSelector =
-        document.getElementById("assignedSongSelector");
-
     const songContent =
         document.getElementById("soloSongContent");
 
@@ -1364,8 +1361,6 @@
             }).join("");
         }
 
-        renderSongSelector();
-
         const lyricsPreview =
             getElement("detailSongLyrics");
 
@@ -1380,37 +1375,6 @@
         pendingSongId = null;
 
         detailsModal.show();
-    }
-
-    // =========================================
-    // SONG SELECTOR
-    // =========================================
-
-    function renderSongSelector() {
-        if (!songSelector) return;
-
-        if (currentAssignedSongs.length === 0) {
-            songSelector.innerHTML = `
-                <option value="">No songs available</option>
-            `;
-
-            songSelector.disabled = true;
-            return;
-        }
-
-        songSelector.disabled = false;
-
-        songSelector.innerHTML = `
-            <option value="">Choose a song to open</option>
-
-            ${currentAssignedSongs.map(function (song) {
-                return `
-                    <option value="${escapeHTML(song.id)}">
-                        ${escapeHTML(song.title)}
-                    </option>
-                `;
-            }).join("")}
-        `;
     }
 
     // =========================================
@@ -1527,15 +1491,6 @@
             });
         }
 
-        // Select song using dropdown.
-        if (songSelector) {
-            songSelector.addEventListener("change", function () {
-                if (!songSelector.value) return;
-
-                openSongViewer(songSelector.value);
-            });
-        }
-
         // Select song by clicking its button.
         const detailSongs =
             getElement("detailSongs");
@@ -1547,21 +1502,6 @@
                 if (!button) return;
 
                 openSongViewer(button.dataset.songId);
-            });
-        }
-
-        // Optional existing Full Screen button.
-        const openLyricsButton =
-            getElement("openLyricsViewer");
-
-        if (openLyricsButton) {
-            openLyricsButton.addEventListener("click", function () {
-                if (!songSelector || !songSelector.value) {
-                    showToast("Please select a song first.", "warning");
-                    return;
-                }
-
-                openSongViewer(songSelector.value);
             });
         }
 

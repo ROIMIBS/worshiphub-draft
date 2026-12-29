@@ -99,7 +99,6 @@
     const assignmentsContainer = $("assignmentsContainer");
     const searchInput = $("assignmentSearch");
     const statusFilter = $("assignmentStatusFilter");
-    const songSelector = $("assignedSongSelector");
 
     const songContent = $("soloSongContent");
     const songTitle = $("soloSongTitle");
@@ -985,44 +984,11 @@
             }
         }
 
-        renderSongSelector();
-
         pendingSongId = null;
 
         if (detailsModal) {
             detailsModal.show();
         }
-    }
-
-    // =========================================
-    // ASSIGNED SONG SELECTOR
-    // =========================================
-
-    function renderSongSelector() {
-        if (!songSelector) return;
-
-        if (currentAssignedSongs.length === 0) {
-            songSelector.innerHTML = `
-                <option value="">No songs available</option>
-            `;
-
-            songSelector.disabled = true;
-            return;
-        }
-
-        songSelector.disabled = false;
-
-        songSelector.innerHTML = `
-            <option value="">Choose a song to open</option>
-
-            ${currentAssignedSongs.map(function (song) {
-                return `
-                    <option value="${escapeHTML(song.id)}">
-                        ${escapeHTML(song.title)}
-                    </option>
-                `;
-            }).join("")}
-        `;
     }
 
     // =========================================
@@ -1411,15 +1377,6 @@
                     openSongViewer(button.dataset.songId);
                 }
             );
-        }
-
-        // Select assigned song using dropdown.
-        if (songSelector) {
-            songSelector.addEventListener("change", function () {
-                if (!songSelector.value) return;
-
-                openSongViewer(songSelector.value);
-            });
         }
 
         // Assignment details closes first,
