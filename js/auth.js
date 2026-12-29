@@ -499,6 +499,7 @@
     }
 
     window.WorshipHubAuth = {
+        getClient: getSupabaseClient,
         signIn,
         getIdentity,
         signOut,
